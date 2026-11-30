@@ -64,6 +64,15 @@ beforeAll(async () => {
       "utf8",
     ),
   );
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/202611300002_admin_seed_stats.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   for (const c of CATALOG)
     await db.query("insert into public.offerings values($1,$2)", [
       c.id,
@@ -378,5 +387,29 @@ describe.sequential("PostgreSQL 업무 함수와 권한", () => {
     const again = await db.query<{ n: number }>("select public.consume_ai_advice_quota() n");
     expect(again.rows[0].n).toBe(5);
     await expect(db.query("select public.consume_ai_advice_quota()")).rejects.toThrow("모두 사용");
+  });
+  it("운영자가 설정한 모의 표본은 refresh_public_stats 후에도 유지된다", async () => {
+    const setRes = await db.query<{
+      s: { courseId: string; ranks: number[]; sampleSize: number };
+    }>("select public.admin_set_course_stats('course-1', '[12, 6, 3]'::jsonb) s");
+    expect(setRes.rows[0].s.ranks).toEqual([12, 6, 3]);
+    expect(setRes.rows[0].s.sampleSize).toBe(21);
+
+    const listRes = await db.query<{ list: { courseId: string }[] }>(
+      "select public.admin_list_seed_stats() list",
+    );
+    expect(listRes.rows[0].list.some((x) => x.courseId === "course-1")).toBe(
+      true,
+    );
+
+    await db.query(
+      "select public.admin_set_course_stats('course-1', '[0, 0, 0]'::jsonb)",
+    );
+    const afterClear = await db.query<{ list: { courseId: string }[] }>(
+      "select public.admin_list_seed_stats() list",
+    );
+    expect(afterClear.rows[0].list.some((x) => x.courseId === "course-1")).toBe(
+      false,
+    );
   });
 });

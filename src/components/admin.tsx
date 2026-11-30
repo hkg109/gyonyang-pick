@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { DEPARTMENTS, SEMESTER } from "@/lib/catalog";
 import type { Course, Entry } from "@/lib/types";
 import Moderation from "./moderation";
@@ -74,7 +74,7 @@ export default function AdminPage({
   onCoursesChanged: () => Promise<void>;
   notify: (text: string, error?: boolean) => void;
 }) {
-  const [tab, setTab] = useState<"courses" | "jelly" | "reports">("courses");
+  const [tab, setTab] = useState<"courses" | "jelly" | "stats" | "reports">("courses");
   if (!allowed)
     return (
       <div className="card">
@@ -87,13 +87,14 @@ export default function AdminPage({
         <div>
           <span className="stepLabel">ADMIN</span>
           <h1>관리자 모드</h1>
-          <p>강좌를 추가·수정하고, 이용자 젤리를 조정하고, 신고된 강의평을 검토해요.</p>
+          <p>강좌를 추가·수정하고, 이용자 젤리와 시연용 모의 표본을 관리하고, 신고된 강의평을 검토해요.</p>
         </div>
         <div className="tabs" role="tablist" aria-label="관리 메뉴">
           {(
             [
               ["courses", "강좌 관리"],
               ["jelly", "젤리 조정"],
+              ["stats", "모의 표본"],
               ["reports", "신고 검토"],
             ] as const
           ).map(([key, label]) => (
@@ -114,6 +115,7 @@ export default function AdminPage({
         <CourseAdmin courses={courses} onChanged={onCoursesChanged} notify={notify} />
       )}
       {tab === "jelly" && <JellyAdmin notify={notify} />}
+      {tab === "stats" && <StatsAdmin courses={courses} notify={notify} />}
       {tab === "reports" && <Moderation courses={courses} allowed />}
     </>
   );
@@ -658,6 +660,188 @@ function JellyAdmin({ notify }: { notify: (text: string, error?: boolean) => voi
           </>
         ) : (
           <p className="muted">왼쪽에서 이용자를 검색해 선택해 주세요.</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+type SeedStat = { courseId: string; ranks: number[]; updatedAt: string };
+
+function StatsAdmin({
+  courses,
+  notify,
+}: {
+  courses: Course[];
+  notify: (text: string, error?: boolean) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<Course | null>(null);
+  const [r1, setR1] = useState(10);
+  const [r2, setR2] = useState(5);
+  const [r3, setR3] = useState(3);
+  const [seeds, setSeeds] = useState<SeedStat[]>([]);
+  const [busy, setBusy] = useState(false);
+
+  async function loadSeeds() {
+    try {
+      const r = await adminApi<{ stats: SeedStat[] }>("/api/admin/stats");
+      setSeeds(r.stats);
+    } catch {
+      // ignore initial load failure until migration is applied
+    }
+  }
+
+  useEffect(() => {
+    void loadSeeds();
+  }, []);
+
+  const seedMap = new Map(seeds.map((s) => [s.courseId, s]));
+  const filtered = courses.filter((c) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      c.name.toLowerCase().includes(q) ||
+      c.code.toLowerCase().includes(q) ||
+      c.professor.toLowerCase().includes(q)
+    );
+  });
+
+  function selectCourse(c: Course) {
+    setPicked(c);
+    const cur = seedMap.get(c.id);
+    setR1(cur?.ranks[0] ?? 10);
+    setR2(cur?.ranks[1] ?? 5);
+    setR3(cur?.ranks[2] ?? 3);
+  }
+
+  async function save(ranks: [number, number, number]) {
+    if (!picked) return;
+    setBusy(true);
+    try {
+      await adminApi("/api/admin/stats", { courseId: picked.id, ranks });
+      await loadSeeds();
+      notify(
+        ranks.every((n) => n === 0)
+          ? `${picked.name} 모의 표본을 초기화했어요.`
+          : `${picked.name} 모의 표본(${ranks.join(" / ")})을 반영했어요.`,
+      );
+    } catch (e) {
+      notify((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="adminLayout">
+      <section className="card stack">
+        <div className="cardHead">
+          <h2>강좌 선택</h2>
+          <span className="muted small">시드 설정됨 {seeds.length}개</span>
+        </div>
+        <input
+          placeholder="과목명·코드·교수명 검색"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <ul className="plainList" style={{ maxHeight: 420, overflowY: "auto" }}>
+          {filtered.slice(0, 60).map((c) => {
+            const s = seedMap.get(c.id);
+            return (
+              <li className="listRow" key={c.id}>
+                <div>
+                  <strong>{c.name}</strong>
+                  <span className="muted small">
+                    {c.code} · {c.professor} · 정원 {c.capacity}명
+                    {s ? ` · 표본 ${s.ranks.join("/")}` : ""}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className={`btn ${picked?.id === c.id ? "primary" : "outline"} small`}
+                  onClick={() => selectCourse(c)}
+                >
+                  선택
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section className="card stack">
+        <h2>시연용 모의 표본 입력</h2>
+        <p className="muted small">
+          1지망 표본을 5명 이상 넣으면 리포트 경쟁률과 교양탐색의 소신·안정·도전 라벨이 바로 활성화돼요.
+          5분 Cron이 돌아도 유지되며, 0/0/0으로 저장하면 초기화됩니다.
+        </p>
+        {picked ? (
+          <>
+            <div>
+              <strong>{picked.name}</strong>
+              <p className="muted small">
+                {picked.code} · {picked.professor} · 정원 {picked.capacity}명
+              </p>
+            </div>
+            <div className="adminGrid">
+              <label className="field">
+                <span>1지망 인원</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={9999}
+                  value={r1}
+                  onChange={(e) => setR1(Math.max(0, Number(e.target.value) || 0))}
+                />
+              </label>
+              <label className="field">
+                <span>2지망 인원</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={9999}
+                  value={r2}
+                  onChange={(e) => setR2(Math.max(0, Number(e.target.value) || 0))}
+                />
+              </label>
+              <label className="field">
+                <span>3지망 인원</span>
+                <input
+                  type="number"
+                  min={0}
+                  max={9999}
+                  value={r3}
+                  onChange={(e) => setR3(Math.max(0, Number(e.target.value) || 0))}
+                />
+              </label>
+            </div>
+            <div className="rowActions">
+              <button
+                type="button"
+                className="btn primary"
+                disabled={busy}
+                onClick={() => void save([r1, r2, r3])}
+              >
+                {busy ? "반영 중…" : "표본 저장"}
+              </button>
+              <button
+                type="button"
+                className="btn outline"
+                disabled={busy}
+                onClick={() => {
+                  setR1(0);
+                  setR2(0);
+                  setR3(0);
+                  void save([0, 0, 0]);
+                }}
+              >
+                0으로 초기화
+              </button>
+            </div>
+          </>
+        ) : (
+          <p className="muted">왼쪽 목록에서 강좌를 선택해 주세요.</p>
         )}
       </section>
     </div>
