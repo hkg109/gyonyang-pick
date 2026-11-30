@@ -38,7 +38,7 @@ export default function ReportView({
         : null;
   const grades = report.grades.length
     ? report.grades
-    : !reviews.length && course.example
+    : course.grades.length
       ? course.grades
       : [];
   const max = Math.max(...stats.ranks, 1);
@@ -153,14 +153,20 @@ export default function ReportView({
         <div className="cardHead">
           <h3>성적 비율</h3>
           <span className="muted small">
-            {report.grades.length ? "출처: 이용자 강의평의 성적 구간 응답 · P/F 제외" : course.example ? "시연용 예시 분포" : "출처: 이용자 강의평의 성적 구간 응답"}
+            {report.grades.length
+              ? "출처: 이용자 강의평의 성적 구간 응답 · P/F 제외"
+              : course.example
+                ? "시연용 예시 분포"
+                : course.grades.length
+                  ? "출처: 과거 학기 성적 분포"
+                  : "출처: 이용자 강의평의 성적 구간 응답"}
           </span>
         </div>
         {grades.length ? (
           <div className="gradeBar">
             {grades.map((n, i) => (
               <div key={i} className={`g${i}`} style={{ flex: n || 0.01 }}>
-                {n >= 8 && `${["A 이상", "B대", "C 이하"][i]} ${n}%`}
+                {n >= 8 && `${["A 이상", "B대", "C 이하"][i]} ${Math.round(n)}%`}
               </div>
             ))}
           </div>
