@@ -19,6 +19,7 @@ export function overlap(a: Course, b: Course) {
 export function validCombination(courses: Course[], profile: Profile) {
   return (
     new Set(courses.map((c) => c.code)).size === courses.length &&
+    courses.filter((c) => c.passFail).length <= 1 &&
     courses.filter((c) => c.kind === "e-러닝 C" || c.kind === "e-러닝 D")
       .length <= 1 &&
     (!profile.international ||
@@ -33,6 +34,7 @@ type Prepared = {
   course: Course;
   score: number;
   mask: bigint;
+  pf: number;
   cd: number;
   intlE: number;
   sufficient: boolean;
@@ -111,6 +113,7 @@ export function recommend(
       course,
       score: scoreOf(course),
       mask: courseMask(course),
+      pf: course.passFail ? 1 : 0,
       cd: course.kind === "e-러닝 C" || course.kind === "e-러닝 D" ? 1 : 0,
       intlE:
         course.kind.startsWith("e-러닝") && !course.internationalException
@@ -141,6 +144,7 @@ export function recommend(
       credits: number,
       points: number,
       usedMask: bigint,
+      pfCount: number,
       cdCount: number,
       intlECount: number,
     ) {
@@ -167,6 +171,7 @@ export function recommend(
         if (nextCredits > filters.max) continue;
         if ((usedMask & item.mask) !== 0n) continue;
         if (usedCodes.has(item.course.code)) continue;
+        if (pfCount + item.pf > 1) continue;
         if (cdCount + item.cd > 1) continue;
         if (profile.international && intlECount + item.intlE > 1) continue;
 
@@ -177,6 +182,7 @@ export function recommend(
           nextCredits,
           points + item.score,
           usedMask | item.mask,
+          pfCount + item.pf,
           cdCount + item.cd,
           intlECount + item.intlE,
         );
@@ -185,7 +191,7 @@ export function recommend(
       }
     }
 
-    walk(0, 0, 0, 0n, 0, 0);
+    walk(0, 0, 0, 0n, 0, 0, 0);
   }
 
   if (prepared.length <= SMALL_LIMIT) {

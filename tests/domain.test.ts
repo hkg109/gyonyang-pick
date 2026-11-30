@@ -189,6 +189,26 @@ describe("추천", () => {
     }
     expect(elapsed).toBeLessThan(200);
   });
+  it("P/F 강좌는 추천 조합과 지망에서 최대 1개만 허용한다", () => {
+    const p = newAccount("pf-test").profile;
+    const pf1 = { ...CATALOG[0], id: "pf-1", code: "PF001", passFail: true };
+    const pf2 = { ...CATALOG[1], id: "pf-2", code: "PF002", passFail: true };
+    expect(validCombination([pf1], p)).toBe(true);
+    expect(validCombination([pf1, pf2], p)).toBe(false);
+
+    const a = newAccount("pf-user");
+    const customCatalog = [pf1, pf2, ...CATALOG];
+    mutate(a, { type: "favorite", courseId: "pf-1" }, randomUUID(), customCatalog);
+    mutate(a, { type: "favorite", courseId: "pf-2" }, randomUUID(), customCatalog);
+    expect(() =>
+      mutate(
+        a,
+        { type: "save", ranks: ["pf-1", "pf-2", null], version: 0 },
+        randomUUID(),
+        customCatalog,
+      ),
+    ).toThrow("P/F");
+  });
 });
 describe("집계와 경계", () => {
   it("표본과 저장 지망을 중복 집계하지 않는다", () => {

@@ -84,6 +84,10 @@ export function validateRanks(
     })
   )
     throw new AppError("수강 가능한 즐겨찾기 강좌만 지망에 넣을 수 있어요.");
+  if (
+    ids.filter((id) => catalog.find((c) => c.id === id)?.passFail).length > 1
+  )
+    throw new AppError("P/F 강좌는 최대 1개까지만 선택할 수 있어요.");
 }
 export function addEntry(
   account: Account,
