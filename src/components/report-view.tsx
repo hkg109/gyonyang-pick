@@ -5,6 +5,7 @@ import type { Report } from "@/lib/types";
 import { date } from "./shared";
 
 type AiSummary = { text: string; reviewCount: number; updatedAt: string };
+const GRADE_KEYS = ["A+", "A0", "B+", "B0", "C 이하"] as const;
 const AMOUNT =["없음", "적음", "보통", "많음"];
 const EXAMS = ["없음", "1회", "2회", "3회 이상"];
 // Most common answer among reviews, or null when nobody answered.
@@ -42,6 +43,29 @@ export default function ReportView({
     : course.grades.length
       ? course.grades
       : [];
+  // Design reference p.2: one 100% bar per source, grades A+ → C 이하 in fixed order and colour.
+  // School data only has A 이상 / B대 / C 이하, so its A and B parts take the A+ and B+ colours.
+  const graded = reviews.map((r) => r.grade).filter((g) => (GRADE_KEYS as readonly string[]).includes(g));
+  const gradeRows = [
+    {
+      label: "이용자 강의평",
+      note: graded.length ? `${graded.length}명 응답 · P/F 제외` : "",
+      segs: graded.length
+        ? GRADE_KEYS.map((key, i) => ({ key, cls: `g5-${i}`, v: (graded.filter((g) => g === key).length / graded.length) * 100 }))
+        : null,
+    },
+    {
+      label: course.example ? "시연용 예시" : "이전 학기 · 학교 자료",
+      note: course.grades.length ? "A·B 세부 등급 없음" : "",
+      segs: course.grades.length
+        ? [
+            { key: "A 이상", cls: "g5-0", v: course.grades[0] },
+            { key: "B대", cls: "g5-2", v: course.grades[1] },
+            { key: "C 이하", cls: "g5-4", v: course.grades[2] },
+          ]
+        : null,
+    },
+  ];
   const max = Math.max(...stats.ranks, 1);
   const fromReviews = reviews.length > 0;
   const facts: [string, string][] = [
@@ -153,33 +177,38 @@ export default function ReportView({
       <section className="card stack">
         <div className="cardHead">
           <h3>성적 비율</h3>
-          <span className="muted small">
-            {report.grades.length
-              ? "출처: 이용자 강의평의 성적 구간 응답 · P/F 제외"
-              : course.example
-                ? "시연용 예시 분포"
-                : course.grades.length
-                  ? "출처: 과거 학기 성적 분포"
-                  : "출처: 이용자 강의평의 성적 구간 응답"}
-          </span>
+          <span className="muted small">한 줄이 100% · 등급 순서와 색은 고정</span>
         </div>
-        {grades.length ? (
-          <div className="gradeBar">
-            {grades.map((n, i) => (
-              <div key={i} className={`g${i}`} style={{ flex: n || 0.01 }}>
-                {n >= 22 && `${["A 이상", "B대", "C 이하"][i]} ${Math.round(n)}%`}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="muted">데이터 없음</p>
-        )}
-        {grades.length > 0 && (
-          // Narrow segments hide their label, so the exact numbers are always listed here.
-          <p className="muted small">
-            {grades.map((n, i) => `${["A 이상", "B대", "C 이하"][i]} ${Math.round(n)}%`).join(" · ")}
-          </p>
-        )}
+        <div className="gradeRows">
+          {gradeRows.map((row) => (
+            <div className="gradeRow" key={row.label}>
+              <span className="gradeLabel">
+                {row.label}
+                <small>{row.note}</small>
+              </span>
+              {row.segs ? (
+                <div>
+                  <div className="gradeBar5" role="img" aria-label={`${row.label} 성적 비율 ${row.segs.map((g) => `${g.key} ${Math.round(g.v)}%`).join(", ")}`}>
+                    {row.segs.map((g) => (
+                      <i key={g.key} className={g.cls} style={{ flexGrow: g.v }} />
+                    ))}
+                  </div>
+                  <p className="muted small">{row.segs.map((g) => `${g.key} ${Math.round(g.v)}%`).join(" · ")}</p>
+                </div>
+              ) : (
+                <span className="muted small">정보 없음</span>
+              )}
+            </div>
+          ))}
+        </div>
+        <p className="gradeLegend">
+          {GRADE_KEYS.map((k, i) => (
+            <span key={k}>
+              <i className={`g5-${i}`} />
+              {k}
+            </span>
+          ))}
+        </p>
       </section>
 
       <section className="card stack">

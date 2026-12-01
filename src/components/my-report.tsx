@@ -51,6 +51,51 @@ function AdviceBox({ draft }: { draft: (string | null)[] }) {
   );
 }
 
+const timeText = (c: Course) =>
+  c.meetings.map((m) => `${"월화수목금"[m.day]} ${m.start}:00 - ${m.end}:00`).join(" / ") ||
+  "정해진 시간 없음";
+
+// "지망에 담기" opens a small menu to choose the rank (design reference p.2).
+function PickMenu({ course, rank, onPick }: { course: Course; rank: number; onPick: (i: number) => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div
+      className="rowMenu"
+      onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
+      onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+    >
+      <button
+        type="button"
+        className={`btn small ${rank >= 0 ? "outline" : "primary"}`}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-label={`${course.name} 지망에 담기`}
+        onClick={() => setOpen(!open)}
+      >
+        {rank >= 0 ? `${rank + 1}지망에 담김` : "지망에 담기"}
+      </button>
+      {open && (
+        <div className="rowMenuList below" role="menu">
+          {[0, 1, 2].map((i) => (
+            <button
+              type="button"
+              role="menuitem"
+              key={i}
+              autoFocus={i === 0}
+              onClick={() => {
+                setOpen(false);
+                onPick(i);
+              }}
+            >
+              {i + 1}지망{rank === i ? " ✓" : ""}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function MyReportPage({
   state,
   draft,
@@ -71,6 +116,7 @@ export default function MyReportPage({
   act: (action: Mutation, message?: string) => Promise<Snapshot | null>;
 }) {
   const account = state.account;
+  const [editing, setEditing] = useState(false);
   const firstSave = !account.saved;
   // Same courses in a new order are free (server rule); only a change of courses costs a jelly.
   const courseSet = (r: (string | null)[]) => JSON.stringify(r.filter(Boolean).sort());
@@ -100,52 +146,91 @@ export default function MyReportPage({
 
       <section className="card stack" aria-labelledby="slots">
         <div className="cardHead">
-          <h2 id="slots">나의 1·2·3지망</h2>
-          <span className="tag soft">{firstSave ? "첫 저장 무료" : "과목 변경 시 젤리 1개 · 순서만 바꾸면 무료"}</span>
+          <h2 id="slots">내 지망</h2>
+          <div className="headActions">
+            <span className="tag soft">{firstSave ? "첫 저장 무료" : "과목 변경 시 젤리 1개 · 순서만 바꾸면 무료"}</span>
+            <button
+              type="button"
+              className="btn outline small"
+              aria-pressed={editing}
+              onClick={() => setEditing(!editing)}
+            >
+              {editing ? "완료" : "편집"}
+            </button>
+          </div>
         </div>
-        <div className="slotGrid">
+        <ul className="plainList wishList">
           {draft.map((id, i) => {
             const c = byId(id);
             const savedHere = account.saved && account.ranks[i] === id;
+            // Swap with the neighbour; reordering the same courses is free.
+            const move = (to: number) => {
+              const other = draft[to];
+              setRank(to, id);
+              setRank(i, other);
+            };
             return (
-              <div className="slot" key={i}>
-                <span className="slotBadge">{i + 1}지망</span>
-                {c ? (
-                  <>
-                    <strong>{c.name}</strong>
-                    <span className="muted small">{courseMeta(c)}</span>
-                    <div className="slotActions">
-                      {savedHere ? (
-                        <button
-                          type="button"
-                          className="btn primary grow"
-                          disabled={busy}
-                          onClick={() => void openReport(c)}
-                        >
-                          {account.unlocked.includes(c.id)
-                            ? "다시 보기 (무료)"
-                            : "리포트 보기 · 젤리 1개"}
-                        </button>
-                      ) : (
-                        <span className="slotHint grow">저장 후 리포트 열람 가능</span>
-                      )}
+              <li className="wishRow" key={i}>
+                <span className={`rankPill r${i}`}>{i + 1}지망</span>
+                <div className="wishBody">
+                  {c ? (
+                    <>
+                      <strong>{c.name}</strong>
+                      <span className="muted small">
+                        {timeText(c)} · {c.professor}
+                      </span>
+                    </>
+                  ) : (
+                    <span className="muted">비어 있어요 · 아래 즐겨찾기에서 지망에 담아 주세요</span>
+                  )}
+                </div>
+                <div className="wishAction">
+                  {c && editing ? (
+                    <>
                       <button
                         type="button"
-                        className="btn outline"
+                        className="iconButton small"
+                        aria-label={`${c.name} 한 순위 올리기`}
+                        disabled={i === 0}
+                        onClick={() => move(i - 1)}
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        className="iconButton small"
+                        aria-label={`${c.name} 한 순위 내리기`}
+                        disabled={i === 2 || !draft[i + 1]}
+                        onClick={() => move(i + 1)}
+                      >
+                        ↓
+                      </button>
+                      <button
+                        type="button"
+                        className="btn outline small"
                         aria-label={`${i + 1}지망에서 빼기`}
                         onClick={() => setRank(i, null)}
                       >
                         빼기
                       </button>
-                    </div>
-                  </>
-                ) : (
-                  <div className="slotEmpty">아래 즐겨찾기에서 과목을 골라 주세요</div>
-                )}
-              </div>
+                    </>
+                  ) : c && savedHere ? (
+                    <button
+                      type="button"
+                      className={`btn small ${account.unlocked.includes(c.id) ? "outline" : "primary"}`}
+                      disabled={busy}
+                      onClick={() => void openReport(c)}
+                    >
+                      {account.unlocked.includes(c.id) ? "다시 보기 · 무료" : "리포트 열기 · 젤리 1개"}
+                    </button>
+                  ) : c ? (
+                    <span className="muted small">저장 후 열람</span>
+                  ) : null}
+                </div>
+              </li>
             );
           })}
-        </div>
+        </ul>
         {dirty && draft.some(Boolean) && <AdviceBox draft={draft} />}
         <div className="saveBar">
           <span className={dirty ? "" : "muted"}>
@@ -205,19 +290,7 @@ export default function MyReportPage({
                     </strong>
                     <span className="muted small">{courseMeta(c)}</span>
                   </div>
-                  <div className="choices" role="group" aria-label={`${c.name} 지망 선택`}>
-                    {[0, 1, 2].map((i) => (
-                      <button
-                        type="button"
-                        key={i}
-                        className={`choice ${draft[i] === id ? "on solid" : ""}`}
-                        aria-pressed={draft[i] === id}
-                        onClick={() => setRank(i, id)}
-                      >
-                        {i + 1}지망
-                      </button>
-                    ))}
-                  </div>
+                  <PickMenu course={c} rank={draft.indexOf(id)} onPick={(i) => setRank(i, id)} />
                 </li>
               );
             })}

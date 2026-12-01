@@ -1174,59 +1174,6 @@ input[type="radio"] {
 }
 
 /* my report */
-.slotGrid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-  gap: 14px;
-}
-.slot {
-  min-height: 160px;
-  padding: 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-}
-.slotBadge {
-  align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--navy);
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
-}
-.slot strong {
-  font-size: 17px;
-}
-.slotActions {
-  display: flex;
-  gap: 8px;
-  margin-top: auto;
-}
-.slotHint {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 8px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.slotEmpty {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
-  border: 1px dashed var(--line-strong);
-  border-radius: 8px;
-  color: var(--muted);
-  font-size: 14px;
-  text-align: center;
-}
 .saveBar {
   display: flex;
   flex-wrap: wrap;
@@ -1572,31 +1519,6 @@ input[type="radio"] {
 }
 .bigScore span {
   color: var(--muted);
-}
-.gradeBar {
-  display: flex;
-  height: 34px;
-  border-radius: 6px;
-  overflow: hidden;
-  font-size: 13px;
-  font-weight: 700;
-  color: #fff;
-}
-.gradeBar div {
-  display: flex;
-  align-items: center;
-  padding: 0 10px;
-  white-space: nowrap;
-  overflow: hidden;
-}
-.gradeBar .g0 {
-  background: var(--navy);
-}
-.gradeBar .g1 {
-  background: #64739a;
-}
-.gradeBar .g2 {
-  background: #a3a9b5;
 }
 .factGrid {
   display: grid;
