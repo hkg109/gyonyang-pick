@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import type { Course, Snapshot } from "@/lib/types";
-import { Paw } from "./shared";
+import { Icon, Paw } from "./shared";
 
 // Same breakpoint as the home scroll-snap rule in globals.css.
 const PAGED = "(min-width: 641px) and (min-height: 600px)";
@@ -84,6 +84,90 @@ const Next = ({ href }: { href: string }) => (
   </a>
 );
 
+const DAY = "월화수";
+const H = 24; // px per hour in the preview
+const BUSY = [
+  { day: 0, start: 9, end: 11 },
+  { day: 1, start: 10, end: 12 },
+  { day: 2, start: 13, end: 15 },
+  { day: 0, start: 14, end: 16 },
+];
+// Shows the user's 1st pick in an empty slot (blue) beside their other classes (gray).
+// Falls back to an example slot when the pick has no Mon–Wed class time.
+function TimetablePreview({ pick }: { pick?: Course }) {
+  const m = pick?.meetings.find((x) => x.day <= 2 && x.start >= 9 && x.end <= 18);
+  const slot = m
+    ? { day: m.day, start: m.start, end: m.end, name: pick!.name, example: false }
+    : { day: 1, start: 15, end: 17, name: "20대의논어읽기", example: true };
+  const busy = BUSY.filter((b) => b.day !== slot.day || b.end <= slot.start || b.start >= slot.end);
+  const pos = (b: { start: number; end: number }) => ({ top: (b.start - 9) * H, height: (b.end - b.start) * H });
+  return (
+    <div className="timetableWrap">
+      <div className="timetableCard">
+        <div className="timetableHead">
+          <strong>내 시간표</strong>
+          <span>{slot.example ? "예시" : "1지망"}</span>
+        </div>
+        <div className="timetableGrid">
+          <div className="ttHours" aria-hidden="true">
+            {[9, 11, 13, 15, 17].map((h) => (
+              <span key={h} style={{ top: (h - 9) * H }}>
+                {h}
+              </span>
+            ))}
+          </div>
+          {[...DAY].map((d, day) => (
+            <div className="ttDay" key={d}>
+              <b>{d}</b>
+              <div className="ttCol" style={{ height: 9 * H }}>
+                {busy
+                  .filter((b) => b.day === day)
+                  .map((b) => (
+                    <i key={b.start} className="ttBusy" style={pos(b)} />
+                  ))}
+                {slot.day === day && (
+                  <div className="ttPick" style={pos(slot)}>
+                    <strong>{slot.name}</strong>
+                    <span>
+                      {slot.start}:00 - {slot.end}:00
+                    </span>
+                  </div>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="ttLegend">
+          <i className="ttBusy" /> 기존 수업 <i className="ttPickDot" /> 빈 시간에 맞는 교양
+        </p>
+      </div>
+      <Mascot />
+    </div>
+  );
+}
+
+// 교냥이: looks and points one front paw toward the recommended slot (upper left).
+function Mascot() {
+  return (
+    <svg className="mascot" viewBox="0 0 120 120" aria-hidden="true">
+      <ellipse cx="68" cy="92" rx="30" ry="24" fill="#f4efe6" stroke="#2e3a55" strokeWidth="3" />
+      <path d="M98 96c14 2 16-16 6-20" fill="none" stroke="#2e3a55" strokeWidth="3" strokeLinecap="round" />
+      {/* raised front paw: navy stroke under a cream stroke gives an outlined arm */}
+      <path d="M50 84 C40 72 32 60 25 47" fill="none" stroke="#2e3a55" strokeWidth="15" strokeLinecap="round" />
+      <path d="M50 84 C40 72 32 60 25 47" fill="none" stroke="#f4efe6" strokeWidth="9" strokeLinecap="round" />
+      <circle cx="23" cy="44" r="8" fill="#f4efe6" stroke="#2e3a55" strokeWidth="3" />
+      <path d="M44 44 L48 22 L60 36 Z M76 36 L88 22 L92 44 Z" fill="#f4efe6" stroke="#2e3a55" strokeWidth="3" strokeLinejoin="round" />
+      <circle cx="68" cy="52" r="26" fill="#f4efe6" stroke="#2e3a55" strokeWidth="3" />
+      <ellipse cx="57" cy="48" rx="5" ry="6.5" fill="#2e3a55" />
+      <ellipse cx="76" cy="49" rx="4" ry="5.5" fill="#2e3a55" />
+      <circle cx="55.5" cy="46" r="1.6" fill="#fff" />
+      <circle cx="74.5" cy="47" r="1.3" fill="#fff" />
+      <path d="M64 58 l3 3 3-3" fill="#e8a0a0" stroke="#2e3a55" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M52 60 h-10 M52 63 l-9 3 M84 60 h10 M84 63 l9 3" stroke="#2e3a55" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 export default function HomePage({
   account,
   byId,
@@ -95,46 +179,25 @@ export default function HomePage({
   return (
     <main id="content">
       <section className="hero" aria-label="교냥픽 소개">
-        <div className="heroDeco" aria-hidden="true">
-          <span className="deco d1">
-            <Paw size={110} />
-          </span>
-          <span className="deco d2">
-            <Paw size={140} />
-          </span>
-          <span className="deco d3">
-            <Paw size={170} />
-          </span>
-          <span className="deco d4">
-            <Paw size={230} />
-          </span>
-          <div className="pickCard">
-            <div className="pickHead">
-              <strong>오늘의 Pick</strong>
-              <span>
-                <Paw size={24} />
-              </span>
+        <div className="heroGrid">
+          <div className="heroCopy">
+            <span className="heroBadge">교냥픽 · 한양대학교 수강 신청 도우미</span>
+            <h1>
+              이번 학기,
+              <br />
+              <span className="heroQuestion">빈 시간에 뭐 듣지?</span>
+            </h1>
+            <p>내 시간표의 빈칸에 맞는 교양을 찾고, 1·2·3지망과 모의 경쟁률까지 한 번에 확인하세요.</p>
+            <div className="heroButtons">
+              <Link className="btn heroPrimary" href="/explore">
+                <Icon name="search" />내 시간표에 맞는 교양 찾기
+              </Link>
+              <Link className="btn heroGhost" href="/my-report">
+                내 리포트 보기
+              </Link>
             </div>
-            {[0, 1, 2].map((i) => (
-              <div className="pickRow" key={i}>
-                <span className={`rankBadge r${i}`}>{i + 1}지망</span>
-                <span>{byId(account.ranks[i])?.name ?? "아직 고르지 않았어요"}</span>
-              </div>
-            ))}
           </div>
-        </div>
-        <div className="heroCopy">
-          <span className="heroBadge">한양대학교 수강 신청 도우미</span>
-          <h1>교냥픽</h1>
-          <p>성향 맞춤 교양 추천과 모의 경쟁률 리포트</p>
-          <div className="heroButtons">
-            <Link className="btn heroPrimary" href="/explore">
-              교양 추천받기
-            </Link>
-            <Link className="btn heroGhost" href="/my-report">
-              내 리포트 보기
-            </Link>
-          </div>
+          <TimetablePreview pick={byId(account.ranks[0])} />
         </div>
         <Next href="#banners" />
       </section>
