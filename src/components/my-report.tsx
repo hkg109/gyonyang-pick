@@ -207,11 +207,12 @@ export default function MyReportPage({
                       </button>
                       <button
                         type="button"
-                        className="btn outline small"
+                        className="iconButton small removeButton"
                         aria-label={`${i + 1}지망에서 빼기`}
+                        title="지망에서 빼기"
                         onClick={() => setRank(i, null)}
                       >
-                        빼기
+                        −
                       </button>
                     </>
                   ) : c && savedHere ? (

@@ -2152,3 +2152,17 @@ code {
     gap: 6px;
   }
 }
+.removeButton {
+  font-size: 22px;
+  font-weight: 700;
+  transition:
+    color 0.15s,
+    border-color 0.15s,
+    background 0.15s;
+}
+.removeButton:hover,
+.removeButton:focus-visible {
+  border-color: var(--danger);
+  background: #fbeeed;
+  color: var(--danger);
+}
