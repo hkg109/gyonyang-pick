@@ -65,7 +65,7 @@ export default function ReportView({
         <strong>한 줄 요약</strong>
         <span className="chip outline">경쟁 {sufficient ? level : "표본 부족"}</span>
         <span className="chip outline">평가 {rating ? `${rating} / 5` : "없음"}</span>
-        {grades.length > 0 && <span className="chip outline">A 이상 {grades[0]}%</span>}
+        {grades.length > 0 && <span className="chip outline">A 이상 {Math.round(grades[0])}%</span>}
         <span className="chip outline">팀플 {facts[1][1]}</span>
       </div>
 
@@ -167,12 +167,18 @@ export default function ReportView({
           <div className="gradeBar">
             {grades.map((n, i) => (
               <div key={i} className={`g${i}`} style={{ flex: n || 0.01 }}>
-                {n >= 8 && `${["A 이상", "B대", "C 이하"][i]} ${Math.round(n)}%`}
+                {n >= 22 && `${["A 이상", "B대", "C 이하"][i]} ${Math.round(n)}%`}
               </div>
             ))}
           </div>
         ) : (
           <p className="muted">데이터 없음</p>
+        )}
+        {grades.length > 0 && (
+          // Narrow segments hide their label, so the exact numbers are always listed here.
+          <p className="muted small">
+            {grades.map((n, i) => `${["A 이상", "B대", "C 이하"][i]} ${Math.round(n)}%`).join(" · ")}
+          </p>
         )}
       </section>
 
