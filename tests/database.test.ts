@@ -73,6 +73,15 @@ beforeAll(async () => {
       "utf8",
     ),
   );
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/202612010001_admin_seed_reviews.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
   for (const c of CATALOG)
     await db.query("insert into public.offerings values($1,$2)", [
       c.id,
@@ -411,5 +420,40 @@ describe.sequential("PostgreSQL 업무 함수와 권한", () => {
     expect(afterClear.rows[0].list.some((x) => x.courseId === "course-1")).toBe(
       false,
     );
+  });
+  it("운영자는 같은 과목에 여러 시드 수강평을 추가·삭제할 수 있고 리포트에 반영된다", async () => {
+    const base = {
+      courseId: "course-1",
+      rating: 5,
+      grade: "A+",
+      assignment: 1,
+      team: 0,
+      exams: 2,
+      attendance: ["전자출결"],
+    };
+    const r1 = await db.query<{ r: { id: string } }>(
+      "select public.admin_add_seed_review($1::jsonb) r",
+      [JSON.stringify({ ...base, text: "교수님 설명이 친절하고 알찬 수업이에요." })],
+    );
+    const r2 = await db.query<{ r: { id: string } }>(
+      "select public.admin_add_seed_review($1::jsonb) r",
+      [JSON.stringify({ ...base, text: "시험 범위가 명확해서 복습하기 좋았어요." })],
+    );
+    const list = await db.query<{ list: { id: string }[] }>(
+      "select public.admin_list_seed_reviews('course-1') list",
+    );
+    expect(list.rows[0].list.length).toBeGreaterThanOrEqual(2);
+
+    const report = await db.query<{ rep: { reviews: { id: string }[] } }>(
+      "select public.get_report('course-1') rep",
+    );
+    expect(report.rows[0].rep.reviews.some((x) => x.id === r1.rows[0].r.id)).toBe(true);
+    expect(report.rows[0].rep.reviews.some((x) => x.id === r2.rows[0].r.id)).toBe(true);
+
+    await db.query("select public.admin_delete_seed_review($1)", [r1.rows[0].r.id]);
+    const listAfter = await db.query<{ list: { id: string }[] }>(
+      "select public.admin_list_seed_reviews('course-1') list",
+    );
+    expect(listAfter.rows[0].list.some((x) => x.id === r1.rows[0].r.id)).toBe(false);
   });
 });
