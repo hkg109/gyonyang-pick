@@ -50,9 +50,9 @@ export default function JellyPage({
           <div className="usageBox">
             {[
               ["첫 지망 저장", "무료"],
-              ["지망 변경", "1개"],
+              ["지망 과목 변경 (순서만 바꾸면 무료)", "1개"],
               ["리포트 최초 열람", "1개"],
-              ["리포트 재열람", "무료"],
+              ["리포트 재열람 (지망에 있는 과목)", "무료"],
             ].map(([label, cost]) => (
               <div key={label}>
                 <span>{label}</span>

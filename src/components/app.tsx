@@ -375,8 +375,8 @@ export default function App() {
             </div>
           </div>
           <p className="muted">
-            처음 열 때만 젤리 1개가 차감돼요. 이후에는 지망에서 빼도 무료로 다시
-            볼 수 있어요. 젤리가 부족하면 <Link className="textLink" href="/jelly" onClick={() => setConfirm(null)}>젤리 페이지</Link>에서
+            처음 열 때만 젤리 1개가 차감돼요. 지망에 있는 동안은 무료로 다시 볼 수 있고, 지망에서 빼면
+            다시 넣기 전까지는 볼 수 없어요. 젤리가 부족하면 <Link className="textLink" href="/jelly" onClick={() => setConfirm(null)}>젤리 페이지</Link>에서
             무료로 받을 수 있어요.
           </p>
           <div className="modalActions">
@@ -529,7 +529,7 @@ export default function App() {
             </p>
             <p>
               실제 결제는 진행하지 않습니다. 리포트 최초 열람과 지망 변경에는
-              테스트 젤리가 사용되며 재열람은 무료입니다.
+              테스트 젤리가 사용되며 지망에 있는 과목의 재열람은 무료입니다.
             </p>
             <p className="muted small">
               이 안내는 1차 구현 검토용입니다. 공개 운영 전 정식

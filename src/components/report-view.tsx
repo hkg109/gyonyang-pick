@@ -201,7 +201,7 @@ export default function ReportView({
         <h3>담당 교수 과거 데이터</h3>
         <p className="muted">데이터 없음 · 이전 학기 강의평이 쌓이면 제공할 예정이에요.</p>
       </section>
-      <p className="muted small center">이 리포트는 이후에도 추가 젤리 없이 다시 볼 수 있어요.</p>
+      <p className="muted small center">이 과목이 지망에 있는 동안은 추가 젤리 없이 다시 볼 수 있어요.</p>
     </div>
   );
 }

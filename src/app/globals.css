@@ -1986,3 +1986,7 @@ code {
   border: 0;
   overflow: visible;
 }
+.block {
+  display: block;
+  margin-top: 4px;
+}

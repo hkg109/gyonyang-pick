@@ -72,10 +72,19 @@ export default function MyReportPage({
 }) {
   const account = state.account;
   const firstSave = !account.saved;
+  // Same courses in a new order are free (server rule); only a change of courses costs a jelly.
+  const courseSet = (r: (string | null)[]) => JSON.stringify(r.filter(Boolean).sort());
+  const reorderOnly = !firstSave && dirty && courseSet(draft) === courseSet(account.ranks);
+  const free = firstSave || reorderOnly;
+  const losing = account.ranks.filter(
+    (id): id is string => !!id && account.unlocked.includes(id) && !draft.includes(id),
+  );
   const message = dirty
     ? firstSave
       ? "첫 지망 저장은 무료예요. 젤리 없이 시작하세요."
-      : "변경 사항이 있어요. 저장하면 젤리 1개가 차감돼요. (과목과 순위를 함께 바꿔도 1개)"
+      : reorderOnly
+        ? "같은 과목의 순서만 바꿨어요. 젤리 없이 저장돼요."
+        : "변경 사항이 있어요. 저장하면 젤리 1개가 차감돼요. (과목과 순위를 함께 바꿔도 1개)"
     : firstSave
       ? "즐겨찾기에서 1지망부터 순서대로 골라 주세요."
       : "지망을 저장했어요. 바뀐 지망은 다음 모의 경쟁률 집계에 반영돼요.";
@@ -92,7 +101,7 @@ export default function MyReportPage({
       <section className="card stack" aria-labelledby="slots">
         <div className="cardHead">
           <h2 id="slots">나의 1·2·3지망</h2>
-          <span className="tag soft">{firstSave ? "첫 저장 무료" : "변경 시 젤리 1개"}</span>
+          <span className="tag soft">{firstSave ? "첫 저장 무료" : "과목 변경 시 젤리 1개 · 순서만 바꾸면 무료"}</span>
         </div>
         <div className="slotGrid">
           {draft.map((id, i) => {
@@ -139,7 +148,14 @@ export default function MyReportPage({
         </div>
         {dirty && draft.some(Boolean) && <AdviceBox draft={draft} />}
         <div className="saveBar">
-          <span className={dirty ? "" : "muted"}>{message}</span>
+          <span className={dirty ? "" : "muted"}>
+            {message}
+            {dirty && losing.length > 0 && (
+              <span className="dangerText block">
+                지망에서 빼는 {losing.map((id) => byId(id)?.name).join(", ")} 리포트는 다시 지망에 넣기 전까지 볼 수 없어요.
+              </span>
+            )}
+          </span>
           {dirty || firstSave ? (
             <button
               type="button"
@@ -150,11 +166,13 @@ export default function MyReportPage({
                   { type: "save", ranks: draft, version: account.version },
                   firstSave
                     ? "첫 지망을 무료로 저장했어요."
-                    : "지망을 변경했어요. 젤리 1개를 사용했어요.",
+                    : reorderOnly
+                      ? "지망 순서를 바꿨어요. 젤리는 쓰지 않았어요."
+                      : "지망을 변경했어요. 젤리 1개를 사용했어요.",
                 )
               }
             >
-              {busy ? "저장 중…" : firstSave ? "무료로 저장" : "지망 저장 · 젤리 1개"}
+              {busy ? "저장 중…" : free ? "무료로 저장" : "지망 저장 · 젤리 1개"}
             </button>
           ) : (
             <span className="savedBadge">저장됨</span>
@@ -207,41 +225,6 @@ export default function MyReportPage({
         )}
       </section>
 
-      <section className="card stack" aria-labelledby="opened">
-        <div className="cardHead">
-          <div>
-            <h2 id="opened">열람한 리포트</h2>
-            <p className="muted small">지망에서 뺀 과목도 추가 차감 없이 다시 볼 수 있어요.</p>
-          </div>
-          <span className="tag soft">재열람 무료</span>
-        </div>
-        {account.unlocked.length ? (
-          <ul className="plainList">
-            {account.unlocked.map((id) => {
-              const c = byId(id);
-              if (!c) return null;
-              return (
-                <li className="listRow" key={id}>
-                  <div>
-                    <strong>{c.name}</strong>
-                    <span className="muted small">{courseMeta(c)}</span>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn outline"
-                    disabled={busy}
-                    onClick={() => void openReport(c)}
-                  >
-                    다시 보기 (무료)
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="muted small">아직 열람한 리포트가 없어요.</p>
-        )}
-      </section>
     </>
   );
 }
