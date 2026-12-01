@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useRef } from "react";
+import { Fragment, useRef, useState } from "react";
 import Link from "next/link";
 import { DEFAULT_FILTERS, SEMESTER } from "@/lib/catalog";
 import type { Course, Filters, Plan, Snapshot } from "@/lib/types";
@@ -15,11 +15,13 @@ export function ExploreConditions({
   setFilters,
   busy,
   onRecommend,
+  search,
 }: {
   filters: Filters;
   setFilters: (f: Filters) => void;
   busy: boolean;
   onRecommend: () => void;
+  search: Parameters<typeof CourseSearch>[0];
 }) {
   const toggle = (key: string) =>
     setFilters({
@@ -56,6 +58,7 @@ export function ExploreConditions({
           이미 들은 교양이 있나요? 강의평 입력하고 무료 젤리 받기 →
         </Link>
       </div>
+      <CourseSearch {...search} />
       <div className="exploreLayout">
         <section className="card timeCard" aria-labelledby="tt">
           <div className="cardHead">
@@ -293,6 +296,145 @@ function FavButton({
   );
 }
 
+const kindGroup = (kind: Course["kind"]) =>
+  kind.startsWith("SMART") ? "SMART" : kind.startsWith("e-러닝") ? "e-러닝" : "대면";
+const PAGE = 30;
+
+// Search all of this semester's courses by text and/or conditions, outside the recommendation.
+export function CourseSearch({
+  courses,
+  favorites,
+  favorite,
+  search,
+  setSearch,
+}: {
+  courses: Course[];
+  favorites: string[];
+  favorite: (id: string) => void;
+  search: string;
+  setSearch: (s: string) => void;
+}) {
+  const [kinds, setKinds] = useState<string[]>([]);
+  const [lowWork, setLowWork] = useState(false);
+  const [noTeam, setNoTeam] = useState(false);
+  const [shown, setShown] = useState(PAGE);
+  const q = search.trim();
+  const active = !!q || kinds.length > 0 || lowWork || noTeam;
+  const matches = courses.filter(
+    (c) =>
+      c.semester === SEMESTER &&
+      (!q || `${c.name} ${c.professor} ${c.code} ${c.area}`.includes(q)) &&
+      (!kinds.length || kinds.includes(kindGroup(c.kind))) &&
+      (!lowWork || c.assignment <= 1) &&
+      (!noTeam || c.team === 0),
+  );
+  const toggleKind = (k: string) => {
+    setKinds(kinds.includes(k) ? kinds.filter((x) => x !== k) : [...kinds, k]);
+    setShown(PAGE);
+  };
+  return (
+    <section className="card searchCard" aria-labelledby="course-search">
+      <div className="cardHead">
+        <h2 id="course-search">과목 검색</h2>
+        <span className="muted small">
+          {active ? `${matches.length}개 과목` : "조건을 고르거나 검색어를 입력하면 전체 과목에서 찾아요"}
+        </span>
+      </div>
+      <label className="srOnly" htmlFor="q">
+        과목명·교수명 검색
+      </label>
+      <input
+        id="q"
+        type="search"
+        placeholder="과목명·교수명·영역으로 찾아 즐겨찾기할 수 있어요"
+        value={search}
+        onChange={(e) => {
+          setSearch(e.target.value);
+          setShown(PAGE);
+        }}
+      />
+      <div className="choices" role="group" aria-label="검색 조건">
+        {KINDS.map((k) => (
+          <button
+            type="button"
+            key={k}
+            className={`choice ${kinds.includes(k) ? "on" : ""}`}
+            aria-pressed={kinds.includes(k)}
+            onClick={() => toggleKind(k)}
+          >
+            {k}
+          </button>
+        ))}
+        <button
+          type="button"
+          className={`choice ${lowWork ? "on" : ""}`}
+          aria-pressed={lowWork}
+          onClick={() => {
+            setLowWork(!lowWork);
+            setShown(PAGE);
+          }}
+        >
+          과제 적게
+        </button>
+        <button
+          type="button"
+          className={`choice ${noTeam ? "on" : ""}`}
+          aria-pressed={noTeam}
+          onClick={() => {
+            setNoTeam(!noTeam);
+            setShown(PAGE);
+          }}
+        >
+          팀플 없는 수업
+        </button>
+        {(active || kinds.length > 0) && (
+          <button
+            type="button"
+            className="linkButton"
+            onClick={() => {
+              setSearch("");
+              setKinds([]);
+              setLowWork(false);
+              setNoTeam(false);
+              setShown(PAGE);
+            }}
+          >
+            초기화
+          </button>
+        )}
+      </div>
+      {active && (
+        <ul className="plainList">
+          {matches.length ? (
+            matches.slice(0, shown).map((c) => (
+              <li className="listRow" key={c.id}>
+                <div>
+                  <strong>{c.name}</strong>
+                  <span className="muted small">
+                    {c.professor} · {c.kind} · {c.credits}학점 · {c.area} · 과제{" "}
+                    {["없음", "적음", "보통", "많음"][c.assignment]} · 팀플{" "}
+                    {["없음", "적음", "보통", "많음"][c.team]}
+                  </span>
+                </div>
+                <FavButton course={c} on={favorites.includes(c.id)} onToggle={() => favorite(c.id)} />
+              </li>
+            ))
+          ) : (
+            <li className="muted">조건에 맞는 과목이 없어요.</li>
+          )}
+          {matches.length > shown && (
+            <li>
+              <button type="button" className="btn outline full" onClick={() => setShown(shown + PAGE)}>
+                {matches.length - shown}개 더 보기
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function ExploreResults({
   filters,
   plans,
@@ -329,13 +471,6 @@ export function ExploreResults({
       </div>
     );
   const plan = plans[tab];
-  const matches = search.trim()
-    ? courses.filter(
-        (c) =>
-          c.semester === SEMESTER &&
-          `${c.name} ${c.professor}`.includes(search.trim()),
-      )
-    : [];
   const chips = [
     `가능 시간 ${filters.available.length}칸`,
     `${filters.min}~${filters.max}학점`,
@@ -365,41 +500,13 @@ export function ExploreResults({
         </div>
       </div>
 
-      <div className="card searchCard">
-        <div className="searchRow">
-          <label htmlFor="q">과목 검색</label>
-          <input
-            id="q"
-            type="search"
-            placeholder="추천 밖의 교양도 과목명·교수명으로 찾아 즐겨찾기할 수 있어요"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        {search.trim() && (
-          <ul className="plainList">
-            {matches.length ? (
-              matches.map((c) => (
-                <li className="listRow" key={c.id}>
-                  <div>
-                    <strong>{c.name}</strong>
-                    <span className="muted">
-                      {c.professor} · {c.kind} · {c.credits}학점
-                    </span>
-                  </div>
-                  <FavButton
-                    course={c}
-                    on={account.favorites.includes(c.id)}
-                    onToggle={() => favorite(c.id)}
-                  />
-                </li>
-              ))
-            ) : (
-              <li className="muted">검색 결과가 없어요.</li>
-            )}
-          </ul>
-        )}
-      </div>
+      <CourseSearch
+        courses={courses}
+        favorites={account.favorites}
+        favorite={favorite}
+        search={search}
+        setSearch={setSearch}
+      />
 
       <div className="card stack">
         <div className="cardHead">

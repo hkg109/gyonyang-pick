@@ -230,6 +230,7 @@ export default function App() {
                   filters={filters}
                   setFilters={setFilters}
                   busy={busy}
+                  search={{ courses, favorites: account!.favorites, favorite, search, setSearch }}
                   onRecommend={() =>
                     void run(async () => {
                       const data = await api<{ plans: Plan[] }>("/api/recommend", filters);
