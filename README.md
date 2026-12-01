@@ -118,6 +118,7 @@ select * from public.aggregation_status;
 npm test
 npm run typecheck
 npm run build
+npm run test:e2e   # Playwright 시연 흐름, 3100 포트에서 서버를 직접 띄움
 
 # 개발 서버가 실행 중인 별도 터미널에서
 npm run test:api
@@ -126,7 +127,8 @@ npm run test:api
 - Vitest: 추천·수강 제한·시간 충돌, 젤리·보상·재열람, 집계·서울 날짜 경계
 - PGlite: 마이그레이션을 실제 PostgreSQL 엔진에서 실행하고 RLS·함수 실행 권한·차감·보상·열람을 검증
 - API smoke: 로컬 시연 세션을 생성하고 같은 최초 열람 요청 5개를 동시에 보내 단일 차감, 보상, 지망에서 뺀 리포트 차단 등을 검증
-- GitHub Actions: push/PR에서 테스트와 프로덕션 빌드 실행
+- Playwright(`tests/e2e/`): 시연 모드에서 첫 저장 무료 → 표본 +1 → 최초 열람 −1 → 무료 재열람 → 젤리 없이 과목 변경 시 유료 버튼
+- GitHub Actions: push/PR에서 테스트, 프로덕션 빌드, Playwright 실행
 
 PGlite 테스트는 Supabase Auth 사용자 테이블과 역할을 테스트용으로 구성합니다. 실제 Supabase의 Auth 훅·SMTP·Cron과 다중 연결 PostgreSQL 동시성까지 대신 검증하지는 않습니다. 브라우저 검증은 별도로 수행합니다.
 
