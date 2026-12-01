@@ -136,37 +136,56 @@ export function ExploreConditions({
         </section>
         <aside className="card filterCard" aria-label="추천 조건">
           <section className="stack small-gap">
-            <h2 className="miniTitle">들을 교양 학점</h2>
+            <h2 className="miniTitle">들을 교양 학점 (최대 20학점)</h2>
             <div className="creditRange">
               <label className="srOnly" htmlFor="cmin">
                 최소 학점
               </label>
-              <select
+              <input
                 id="cmin"
-                value={filters.min}
-                onChange={(e) => setFilters({ ...filters, min: Number(e.target.value) })}
-              >
-                {[3, 6, 9].map((n) => (
-                  <option key={n} value={n}>
-                    {n}학점
-                  </option>
-                ))}
-              </select>
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={20}
+                value={filters.min || ""}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  if (raw === "") return setFilters({ ...filters, min: 0 });
+                  const n = Math.min(20, Math.max(0, Math.trunc(Number(raw))));
+                  setFilters({ ...filters, min: Number.isNaN(n) ? 0 : n });
+                }}
+                onBlur={() => {
+                  const min = Math.min(20, Math.max(1, filters.min || 1));
+                  const max = Math.min(20, Math.max(min, filters.max || min));
+                  setFilters({ ...filters, min, max });
+                }}
+                aria-label="최소 학점 (1~20)"
+              />
               <span>~</span>
               <label className="srOnly" htmlFor="cmax">
                 최대 학점
               </label>
-              <select
+              <input
                 id="cmax"
-                value={filters.max}
-                onChange={(e) => setFilters({ ...filters, max: Number(e.target.value) })}
-              >
-                {[3, 6, 9, 12].map((n) => (
-                  <option key={n} value={n}>
-                    {n}학점
-                  </option>
-                ))}
-              </select>
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={20}
+                value={filters.max || ""}
+                onChange={(e) => {
+                  const raw = e.target.value;
+                  if (raw === "") return setFilters({ ...filters, max: 0 });
+                  const n = Math.min(20, Math.max(0, Math.trunc(Number(raw))));
+                  setFilters({ ...filters, max: Number.isNaN(n) ? 0 : n });
+                }}
+                onBlur={() => {
+                  const max = Math.min(20, Math.max(1, filters.max || 1));
+                  const min = Math.min(max, Math.max(1, filters.min || 1));
+                  setFilters({ ...filters, min, max });
+                }}
+                aria-label="최대 학점 (1~20)"
+              />
+              <span className="muted small">학점</span>
             </div>
           </section>
           <fieldset className="stack small-gap">
@@ -234,7 +253,14 @@ export function ExploreConditions({
           <button
             type="button"
             className="btn primary full xl pushDown"
-            disabled={busy || !filters.available.length || !filters.kinds.length}
+            disabled={
+              busy ||
+              !filters.available.length ||
+              !filters.kinds.length ||
+              filters.min < 1 ||
+              filters.max > 20 ||
+              filters.min > filters.max
+            }
             onClick={onRecommend}
           >
             {busy ? "추천안을 찾고 있어요…" : "이 조건으로 추천받기 →"}

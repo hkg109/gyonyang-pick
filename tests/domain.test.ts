@@ -209,6 +209,20 @@ describe("추천", () => {
       ),
     ).toThrow("P/F");
   });
+  it("최대 20학점 범위에서도 추천 조합을 정상 생성한다", () => {
+    const p = newAccount("credit-20").profile;
+    const plans = recommend(
+      CATALOG,
+      { ...DEFAULT_FILTERS, min: 15, max: 20 },
+      p,
+      true,
+    );
+    expect(plans.length).toBeGreaterThan(0);
+    for (const plan of plans) {
+      expect(plan.credits).toBeGreaterThanOrEqual(15);
+      expect(plan.credits).toBeLessThanOrEqual(20);
+    }
+  });
 });
 describe("집계와 경계", () => {
   it("표본과 저장 지망을 중복 집계하지 않는다", () => {

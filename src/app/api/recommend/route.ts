@@ -15,7 +15,7 @@ export async function POST(request: Request) {
       !Number.isInteger(filters.min) ||
       !Number.isInteger(filters.max) ||
       filters.min < 1 ||
-      filters.max > 12 ||
+      filters.max > 20 ||
       filters.min > filters.max ||
       !Array.isArray(filters.kinds) ||
       !filters.kinds.length ||
