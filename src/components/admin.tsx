@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { DEPARTMENTS, SEMESTER } from "@/lib/catalog";
-import type { Course, Entry } from "@/lib/types";
+import type { Course, Entry, Review } from "@/lib/types";
 import Moderation from "./moderation";
 import { Empty, Modal, date } from "./shared";
 
@@ -74,7 +74,7 @@ export default function AdminPage({
   onCoursesChanged: () => Promise<void>;
   notify: (text: string, error?: boolean) => void;
 }) {
-  const [tab, setTab] = useState<"courses" | "jelly" | "stats" | "reports">("courses");
+  const [tab, setTab] = useState<"courses" | "jelly" | "stats" | "reviews" | "reports">("courses");
   if (!allowed)
     return (
       <div className="card">
@@ -87,14 +87,15 @@ export default function AdminPage({
         <div>
           <span className="stepLabel">ADMIN</span>
           <h1>관리자 모드</h1>
-          <p>강좌를 추가·수정하고, 이용자 젤리와 시연용 모의 표본을 관리하고, 신고된 강의평을 검토해요.</p>
+          <p>강좌를 추가·수정하고, 이용자 젤리·지원자수(모의 표본)·수강평을 관리하고, 신고된 강의평을 검토해요.</p>
         </div>
         <div className="tabs" role="tablist" aria-label="관리 메뉴">
           {(
             [
               ["courses", "강좌 관리"],
               ["jelly", "젤리 조정"],
-              ["stats", "모의 표본"],
+              ["stats", "지원자수 입력"],
+              ["reviews", "수강평 추가"],
               ["reports", "신고 검토"],
             ] as const
           ).map(([key, label]) => (
@@ -116,6 +117,7 @@ export default function AdminPage({
       )}
       {tab === "jelly" && <JellyAdmin notify={notify} />}
       {tab === "stats" && <StatsAdmin courses={courses} notify={notify} />}
+      {tab === "reviews" && <ReviewAdmin courses={courses} notify={notify} />}
       {tab === "reports" && <Moderation courses={courses} allowed />}
     </>
   );
@@ -839,6 +841,279 @@ function StatsAdmin({
                 0으로 초기화
               </button>
             </div>
+          </>
+        ) : (
+          <p className="muted">왼쪽 목록에서 강좌를 선택해 주세요.</p>
+        )}
+      </section>
+    </div>
+  );
+}
+
+const REVIEW_GRADES = ["A+", "A0", "B+", "B0", "C 이하", "P", "F"];
+const REVIEW_LEVELS = ["없음", "적음", "보통", "많음"];
+const REVIEW_EXAMS = ["없음", "1회", "2회", "3회 이상"];
+const REVIEW_ATTENDANCE = ["전자출결", "호명", "서명", "반영 안 함"];
+
+function ReviewAdmin({
+  courses,
+  notify,
+}: {
+  courses: Course[];
+  notify: (text: string, error?: boolean) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const [picked, setPicked] = useState<Course | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [rating, setRating] = useState(5);
+  const [grade, setGrade] = useState("A+");
+  const [assignment, setAssignment] = useState(1);
+  const [team, setTeam] = useState(0);
+  const [exams, setExams] = useState(2);
+  const [attendance, setAttendance] = useState<string[]>(["전자출결"]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function loadReviews(courseId: string) {
+    try {
+      const r = await adminApi<{ reviews: Review[] }>(
+        `/api/admin/reviews?courseId=${encodeURIComponent(courseId)}`,
+      );
+      setReviews(r.reviews);
+    } catch (e) {
+      notify((e as Error).message, true);
+    }
+  }
+
+  function selectCourse(c: Course) {
+    setPicked(c);
+    setAssignment(c.assignment);
+    setTeam(c.team);
+    setReviews([]);
+    void loadReviews(c.id);
+  }
+
+  function toggleAttendance(item: string) {
+    setAttendance((prev) =>
+      prev.includes(item)
+        ? prev.length > 1
+          ? prev.filter((x) => x !== item)
+          : prev
+        : [...prev, item],
+    );
+  }
+
+  async function addReview() {
+    if (!picked) return;
+    if (text.trim().length < 5)
+      return notify("한 줄 평은 5자 이상 입력해 주세요.", true);
+    setBusy(true);
+    try {
+      await adminApi("/api/admin/reviews", {
+        review: {
+          courseId: picked.id,
+          rating,
+          grade,
+          assignment,
+          team,
+          exams,
+          attendance,
+          text: text.trim(),
+        },
+      });
+      setText("");
+      await loadReviews(picked.id);
+      notify(`${picked.name}에 수강평을 추가했어요.`);
+    } catch (e) {
+      notify((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function deleteReview(id: string) {
+    if (!picked) return;
+    setBusy(true);
+    try {
+      await adminApi("/api/admin/reviews", { id }, "DELETE");
+      await loadReviews(picked.id);
+      notify("수강평을 삭제했어요.");
+    } catch (e) {
+      notify((e as Error).message, true);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const filtered = courses.filter((c) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      c.name.toLowerCase().includes(q) ||
+      c.code.toLowerCase().includes(q) ||
+      c.professor.toLowerCase().includes(q)
+    );
+  });
+
+  return (
+    <div className="adminLayout">
+      <section className="card stack">
+        <div className="cardHead">
+          <h2>강좌 선택</h2>
+          <span className="muted small">총 {courses.length}개</span>
+        </div>
+        <input
+          placeholder="과목명·코드·교수명 검색"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+        />
+        <ul className="plainList" style={{ maxHeight: 460, overflowY: "auto" }}>
+          {filtered.slice(0, 80).map((c) => (
+            <li className="listRow" key={c.id}>
+              <div>
+                <strong>{c.name}</strong>
+                <span className="muted small">
+                  {c.code} · {c.professor} · {c.section}분반
+                </span>
+              </div>
+              <button
+                type="button"
+                className={`btn ${picked?.id === c.id ? "primary" : "outline"} small`}
+                onClick={() => selectCourse(c)}
+              >
+                선택
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="card stack">
+        <h2>임의 수강평 추가</h2>
+        <p className="muted small">
+          같은 과목에도 여러 개의 수강평을 연속으로 추가할 수 있어요. 3개 이상 쌓이면 리포트에 AI 강의평 요약도 자동 생성됩니다.
+        </p>
+        {picked ? (
+          <>
+            <div>
+              <strong>{picked.name}</strong>
+              <p className="muted small">
+                {picked.code} · {picked.professor} · 등록된 관리자 수강평 {reviews.length}건
+              </p>
+            </div>
+            <div className="adminGrid">
+              <label className="field">
+                <span>만족도 (1~5)</span>
+                <select value={rating} onChange={(e) => setRating(Number(e.target.value))}>
+                  {[5, 4, 3, 2, 1].map((n) => (
+                    <option key={n} value={n}>
+                      {n}점
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>성적</span>
+                <select value={grade} onChange={(e) => setGrade(e.target.value)}>
+                  {REVIEW_GRADES.map((g) => (
+                    <option key={g} value={g}>
+                      {g}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>과제</span>
+                <select value={assignment} onChange={(e) => setAssignment(Number(e.target.value))}>
+                  {REVIEW_LEVELS.map((l, i) => (
+                    <option key={l} value={i}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>팀플</span>
+                <select value={team} onChange={(e) => setTeam(Number(e.target.value))}>
+                  {REVIEW_LEVELS.map((l, i) => (
+                    <option key={l} value={i}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>시험</span>
+                <select value={exams} onChange={(e) => setExams(Number(e.target.value))}>
+                  {REVIEW_EXAMS.map((l, i) => (
+                    <option key={l} value={i}>
+                      {l}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+            <div className="field">
+              <span>출석 방식</span>
+              <div className="choices">
+                {REVIEW_ATTENDANCE.map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    className={`choice ${attendance.includes(a) ? "on solid" : ""}`}
+                    onClick={() => toggleAttendance(a)}
+                  >
+                    {a}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <label className="field">
+              <span>한 줄 평 (5~300자)</span>
+              <textarea
+                rows={3}
+                placeholder="예: 교수님 설명이 이해하기 쉽고 시험도 깔끔하게 나와서 추천해요."
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+            </label>
+            <div className="rowActions">
+              <button
+                type="button"
+                className="btn primary"
+                disabled={busy || text.trim().length < 5}
+                onClick={() => void addReview()}
+              >
+                {busy ? "추가 중…" : "수강평 추가"}
+              </button>
+            </div>
+            <hr />
+            <h3>등록된 관리자 수강평 ({reviews.length})</h3>
+            {reviews.length ? (
+              <ul className="plainList">
+                {reviews.map((r) => (
+                  <li className="listRow" key={r.id}>
+                    <div>
+                      <span>“{r.text}”</span>
+                      <span className="muted small">
+                        {" "}
+                        · {r.rating}/5 · {r.grade} · {date(r.createdAt)}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn outline small"
+                      disabled={busy}
+                      onClick={() => void deleteReview(r.id)}
+                    >
+                      삭제
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="muted small">아직 등록된 관리자 수강평이 없어요.</p>
+            )}
           </>
         ) : (
           <p className="muted">왼쪽 목록에서 강좌를 선택해 주세요.</p>
