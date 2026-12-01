@@ -66,10 +66,11 @@ state = await action({
   review: { ...review, courseId: "course-22" },
 });
 assert.equal(state.account.balance, 1);
-await action({ type: "save", ranks: ["course-2", null, null], version: 1 });
-state = await action({ type: "open", courseId: "course-1" });
+state = await action({ type: "save", ranks: ["course-2", null, null], version: 1 });
 assert.equal(state.account.balance, 0);
-await request("/api/report/course-1");
+// A dropped course's report stays closed even though it was paid for.
+await action({ type: "open", courseId: "course-1" }, randomUUID(), 403);
+await request("/api/report/course-1", undefined, 403);
 assert.equal(
   state.account.balance,
   state.account.entries.reduce((n, e) => n + e.delta, 0),
@@ -88,5 +89,5 @@ const plans = await request("/api/recommend", {
 assert.equal(plans.plans.length, 1);
 await request("/api/moderation", undefined, 403);
 console.log(
-  "API smoke passed: first save, insufficient balance, concurrent duplicate charge, review rewards, archived re-open, ledger, recommendation, admin denial.",
+  "API smoke passed: first save, insufficient balance, concurrent duplicate charge, review rewards, dropped report blocked, ledger, recommendation, admin denial.",
 );

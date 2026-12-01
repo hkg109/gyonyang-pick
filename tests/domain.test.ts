@@ -47,7 +47,17 @@ describe("지망과 젤리", () => {
     ).toThrow("부족");
     expect(a.ranks[0]).toBe("course-1");
   });
-  it("표본 보상은 한 번, 최초 열람은 한 번 차감하고 지망 해제 뒤도 무료다", () => {
+  it("같은 과목의 순서만 바꾸면 무료, 과목이 바뀌면 1개 차감", () => {
+    const a = setup();
+    apply(a, { type: "save", ranks: ["course-1", "course-2", null], version: 0 });
+    apply(a, { type: "save", ranks: ["course-2", "course-1", null], version: 1 });
+    expect(a.balance).toBe(0);
+    expect(a.ranks).toEqual(["course-2", "course-1", null]);
+    expect(() =>
+      apply(a, { type: "save", ranks: ["course-2", "course-3", null], version: 2 }),
+    ).toThrow("부족");
+  });
+  it("표본 보상은 한 번, 최초 열람은 한 번 차감하고 지망에서 빼면 다시 볼 수 없다", () => {
     const a = setup();
     apply(a, { type: "save", ranks: ["course-1", null, null], version: 0 });
     apply(a, { type: "sample", ranks: ["course-1", null, null] });
@@ -60,6 +70,8 @@ describe("지망과 젤리", () => {
     apply(a, { type: "open", courseId: "course-1" });
     expect(a.balance).toBe(0);
     a.ranks = [null, null, null];
+    expect(() => apply(a, { type: "open", courseId: "course-1" })).toThrow("현재 지망");
+    a.ranks = ["course-1", null, null];
     apply(a, { type: "open", courseId: "course-1" });
     expect(a.balance).toBe(0);
     expect(a.entries.filter((e) => e.delta < 0)).toHaveLength(1);
@@ -68,7 +80,7 @@ describe("지망과 젤리", () => {
   it("다른 강좌 최초 열람, 중복 순위, 수정 버전 충돌을 거부한다", () => {
     const a = setup();
     expect(() => apply(a, { type: "open", courseId: "course-1" })).toThrow(
-      "저장",
+      "현재 지망",
     );
     expect(() =>
       apply(a, {

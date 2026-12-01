@@ -235,6 +235,8 @@ export async function getReport(request: Request, id: string): Promise<Report> {
   const state = await getSnapshot(request);
   if (!state.account.unlocked.includes(id))
     throw new AppError("리포트 열람 권한이 없습니다.", 403);
+  if (!state.account.saved || !state.account.ranks.includes(id))
+    throw new AppError("현재 지망한 과목의 리포트만 볼 수 있어요.", 403);
   const course = state.courses.find((c) => c.id === id);
   if (!course) throw new AppError("강좌를 찾을 수 없습니다.", 404);
   let stats: PublicStats;

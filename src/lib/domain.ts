@@ -140,6 +140,8 @@ export function validateReview(
   )
     throw new AppError("강의평에 연락처나 이메일을 적지 말아 주세요.");
 }
+export const sameCourses = (a: (string | null)[], b: (string | null)[]) =>
+  JSON.stringify(a.filter(Boolean).sort()) === JSON.stringify(b.filter(Boolean).sort());
 export function mutate(
   account: Account,
   action: Mutation,
@@ -178,16 +180,19 @@ export function mutate(
         );
       if (!account.saved && !action.ranks.some(Boolean))
         throw new AppError("1지망을 선택해 주세요.");
-      if (account.saved) addEntry(account, -1, "지망 변경", requestId);
+      // Same courses in a different order are free; only a change of courses costs a jelly.
+      if (account.saved && !sameCourses(action.ranks, account.ranks))
+        addEntry(account, -1, "지망 변경", requestId);
       account.ranks = [...action.ranks];
       account.saved = true;
       account.version++;
       break;
     case "open":
       if (!course) throw new AppError("강좌를 찾을 수 없습니다.", 404);
-      if (account.unlocked.includes(course.id)) break;
+      // Only the current saved wishlist can be opened, even if it was paid for earlier.
       if (!account.saved || !account.ranks.includes(course.id))
-        throw new AppError("저장한 지망의 리포트만 처음 열 수 있어요.", 403);
+        throw new AppError("현재 지망한 과목의 리포트만 볼 수 있어요.", 403);
+      if (account.unlocked.includes(course.id)) break;
       addEntry(account, -1, `리포트 열람 · ${course.name}`, requestId);
       account.unlocked.push(course.id);
       break;

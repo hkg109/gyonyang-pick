@@ -20,6 +20,15 @@ async function account() {
     }>("select public.get_account() a")
   ).rows[0].a;
 }
+async function readCourse1Report<T>(column: string) {
+  // Reports open only for courses in the current wishlist; add course-1 just for this read.
+  const set = (ranks: string) =>
+    db.exec(`reset role;update public.wishlists set ranks='${ranks}' where user_id='${user}';set role authenticated;`);
+  await set('["course-2","course-1",null]');
+  const r = await db.query<T>(`select public.get_report('course-1') ${column}`);
+  await set('["course-2",null,null]');
+  return r;
+}
 beforeAll(async () => {
   db = new PGlite();
   await db.exec(
@@ -77,6 +86,15 @@ beforeAll(async () => {
     await readFile(
       new URL(
         "../supabase/migrations/202612010001_admin_seed_reviews.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  await db.exec(
+    await readFile(
+      new URL(
+        "../supabase/migrations/202612020001_wishlist_reorder_and_report_gate.sql",
         import.meta.url,
       ),
       "utf8",
@@ -157,7 +175,7 @@ describe.sequential("PostgreSQL 업무 함수와 권한", () => {
       action({ type: "open", courseId: "course-2" }),
     ).rejects.toThrow("지망");
   });
-  it("강의평 2개 보상·중복 거부·지망 해제 뒤 무료 재열람", async () => {
+  it("강의평 2개 보상·중복 거부, 지망에서 뺀 리포트는 막고 순서만 바꾸면 무료", async () => {
     const review = {
       rating: 4,
       grade: "B+",
@@ -184,13 +202,30 @@ describe.sequential("PostgreSQL 업무 함수와 권한", () => {
     ).rejects.toThrow("지난 학기");
     await action({ type: "save", ranks: ["course-2", null, null], version: 1 });
     expect((await account()).balance).toBe(0);
-    await action({ type: "open", courseId: "course-1" });
-    expect((await account()).balance).toBe(0);
-    const result = await db.query("select public.get_report('course-1')");
-    expect(result.rows).toHaveLength(1);
+    // course-1 was paid for earlier but is no longer in the wishlist.
+    await expect(action({ type: "open", courseId: "course-1" })).rejects.toThrow("현재 지망");
+    await expect(db.exec("select public.get_report('course-1')")).rejects.toThrow("현재 지망");
     await expect(
       db.exec("select public.get_report('course-2')"),
     ).rejects.toThrow("권한");
+    await db.exec("reset role;");
+    await db.query("select public.grant_test_credit($1,5,$2)", [user, randomUUID()]);
+    await db.exec("set role authenticated;");
+    let v = (await account()).version;
+    await action({ type: "save", ranks: ["course-1", "course-2", null], version: v });
+    expect((await account()).balance).toBe(4);
+    v = (await account()).version;
+    await action({ type: "save", ranks: ["course-2", "course-1", null], version: v });
+    expect((await account()).balance).toBe(4);
+    // Back in the wishlist: the earlier purchase counts again, no new charge.
+    await action({ type: "open", courseId: "course-1" });
+    expect((await account()).balance).toBe(4);
+    const result = await db.query("select public.get_report('course-1')");
+    expect(result.rows).toHaveLength(1);
+    // Later aggregation tests expect the wishlist to hold only course-2 again (a real change: 1 jelly).
+    v = (await account()).version;
+    await action({ type: "save", ranks: ["course-2", null, null], version: v });
+    expect((await account()).balance).toBe(3);
     const ledger = (
       await db.query<{ total: number }>(
         "select sum(delta)::integer total from public.jelly_entries",
@@ -254,9 +289,7 @@ describe.sequential("PostgreSQL 업무 함수와 권한", () => {
       true,
     );
     await db.query("select public.moderate_review($1,false)", [reviewId]);
-    const result = await db.query<{ report: { reviews: { id: string }[] } }>(
-      "select public.get_report('course-1') report",
-    );
+    const result = await readCourse1Report<{ report: { reviews: { id: string }[] } }>("report");
     expect(result.rows[0].report.reviews.some((r) => r.id === reviewId)).toBe(
       true,
     );
@@ -444,9 +477,7 @@ describe.sequential("PostgreSQL 업무 함수와 권한", () => {
     );
     expect(list.rows[0].list.length).toBeGreaterThanOrEqual(2);
 
-    const report = await db.query<{ rep: { reviews: { id: string }[] } }>(
-      "select public.get_report('course-1') rep",
-    );
+    const report = await readCourse1Report<{ rep: { reviews: { id: string }[] } }>("rep");
     expect(report.rows[0].rep.reviews.some((x) => x.id === r1.rows[0].r.id)).toBe(true);
     expect(report.rows[0].rep.reviews.some((x) => x.id === r2.rows[0].r.id)).toBe(true);
 
