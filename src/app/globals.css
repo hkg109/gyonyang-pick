@@ -2008,8 +2008,9 @@ code {
   color: var(--muted);
   pointer-events: none;
 }
-.searchField input {
-  padding-left: 38px;
+/* must beat the general input rule (input:not([type=checkbox]):not([type=radio])) */
+.searchField input[type="search"] {
+  padding-left: 40px;
 }
 .withIcon svg {
   flex: 0 0 auto;
