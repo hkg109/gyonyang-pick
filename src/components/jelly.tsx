@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { Course, Snapshot } from "@/lib/types";
-import { Lock, Paw, date, number } from "./shared";
+import { Icon, Lock, Paw, date, number } from "./shared";
 
 const PRODUCTS = [
   { qty: 5, price: 5000, label: "기본", unit: "개당 1,000원" },
@@ -157,7 +157,7 @@ export default function JellyPage({
         <div className="earnGrid">
           <article className="earnCard">
             <div className="cardHead">
-              <h3>강의평 입력</h3>
+              <h3 className="withIcon"><Icon name="pen" />강의평 입력</h3>
               <span className="tag">2과목마다 1개 · 반복</span>
             </div>
             <p>들었던 교양의 강의평을 남겨 주세요. 같은 강좌(과목·교수·분반)는 한 번만 입력할 수 있어요.</p>
@@ -173,7 +173,7 @@ export default function JellyPage({
           </article>
           <article className="earnCard">
             <div className="cardHead">
-              <h3>모의수강신청 표본</h3>
+              <h3 className="withIcon"><Icon name="clipboard" />모의수강신청 표본</h3>
               <span className="tag">1개</span>
             </div>
             <p>이번 학기 1·2·3지망 후보를 알려 주세요. 익명으로 집계돼요. 학기당 한 번 받을 수 있어요.</p>
@@ -188,7 +188,7 @@ export default function JellyPage({
           </article>
           <article className="earnCard">
             <div className="cardHead">
-              <h3>추천인 코드</h3>
+              <h3 className="withIcon"><Icon name="gift" />추천인 코드</h3>
               <span className="tag">준비 중</span>
             </div>
             <p>추천인 보상은 중복 보상 방지 기준을 정한 뒤 다음 버전에서 열려요.</p>

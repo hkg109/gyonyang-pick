@@ -4,7 +4,7 @@ import { Fragment, useRef, useState } from "react";
 import Link from "next/link";
 import { DEFAULT_FILTERS, SEMESTER } from "@/lib/catalog";
 import type { Course, Filters, Plan, Snapshot } from "@/lib/types";
-import { Choice, Empty, Lock, Modal, Paw } from "./shared";
+import { Choice, Empty, Icon, Lock, Modal, Paw } from "./shared";
 
 const DAYS = "월화수목금";
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 9);
@@ -343,16 +343,19 @@ export function CourseSearch({
       <label className="srOnly" htmlFor="q">
         과목명·교수명 검색
       </label>
-      <input
-        id="q"
-        type="search"
-        placeholder="과목명·교수명·영역으로 찾아 즐겨찾기할 수 있어요"
-        value={search}
-        onChange={(e) => {
-          setSearch(e.target.value);
-          setShown(PAGE);
-        }}
-      />
+      <div className="searchField">
+        <Icon name="search" />
+        <input
+          id="q"
+          type="search"
+          placeholder="과목명·교수명·영역으로 찾아 즐겨찾기할 수 있어요"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setShown(PAGE);
+          }}
+        />
+      </div>
       <div className="choices" role="group" aria-label="검색 조건">
         {KINDS.map((k) => (
           <button
@@ -390,7 +393,9 @@ export function CourseSearch({
         {(active || kinds.length > 0) && (
           <button
             type="button"
-            className="linkButton"
+            className="iconButton small"
+            aria-label="검색 조건 초기화"
+            title="검색 조건 초기화"
             onClick={() => {
               setSearch("");
               setKinds([]);
@@ -399,7 +404,7 @@ export function CourseSearch({
               setShown(PAGE);
             }}
           >
-            초기화
+            <Icon name="reset" />
           </button>
         )}
       </div>

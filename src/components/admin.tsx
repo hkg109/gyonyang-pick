@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEPARTMENTS, SEMESTER, sectionLabel } from "@/lib/catalog";
 import type { Course, Entry, Review } from "@/lib/types";
 import Moderation from "./moderation";
-import { Empty, Modal, date } from "./shared";
+import { Empty, Icon, Modal, date } from "./shared";
 
 type AdminUser = { id: string; email: string; balance: number; entries: Entry[] };
 const KINDS: Course["kind"][] = ["대면", "SMART-F", "SMART-B", "e-러닝 A", "e-러닝 C", "e-러닝 D"];
@@ -434,7 +434,10 @@ function CourseAdmin({
         <label className="srOnly" htmlFor="course-q">
           강좌 검색
         </label>
-        <input id="course-q" type="search" placeholder="코드·과목명·교수·학기로 찾기" value={query} onChange={(e) => setQuery(e.target.value)} />
+        <div className="searchField">
+          <Icon name="search" />
+          <input id="course-q" type="search" placeholder="코드·과목명·교수·학기로 찾기" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </div>
         <ul className="plainList adminList">
           {list.map((c) => (
             <li className="listRow" key={c.id}>

@@ -264,3 +264,36 @@ export function ProfileEditor({
     </form>
   );
 }
+
+// Small stroke icons (24px grid). Decorative unless a label is given.
+const ICONS = {
+  reset: "M3 12a9 9 0 1 0 3-6.7M3 4v5h5",
+  search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
+  home: "M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10",
+  compass: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z",
+  report: "M7 3h10a2 2 0 0 1 2 2v16H5V5a2 2 0 0 1 2-2zM9 9h6M9 13h6M9 17h3",
+  pen: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
+  clipboard: "M9 4h6v3H9zM7 5H5v16h14V5h-2M9 12h6M9 16h4",
+  gift: "M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+  logout: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10",
+} as const;
+export function Icon({ name, size = 18, label }: { name: keyof typeof ICONS; size?: number; label?: string }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      role={label ? "img" : undefined}
+      aria-label={label}
+      aria-hidden={label ? undefined : true}
+    >
+      <path d={ICONS[name]} />
+    </svg>
+  );
+}

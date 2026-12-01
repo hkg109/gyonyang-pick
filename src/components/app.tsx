@@ -13,7 +13,7 @@ import AdminPage from "./admin";
 import MyReportPage from "./my-report";
 import ReportView from "./report-view";
 import ReviewForm from "./review-form";
-import { Empty, Modal, Paw, ProfileEditor, api, date } from "./shared";
+import { Empty, Icon, Modal, Paw, ProfileEditor, api, date } from "./shared";
 
 export default function App() {
   const path = usePathname();
@@ -126,11 +126,11 @@ export default function App() {
     }
   }
   const navs = [
-    ["/home", "홈"],
-    ["/explore", "교양탐색"],
-    ["/my-report", "내 리포트"],
-    ["/jelly", "젤리"],
-  ];
+    ["/home", "홈", "home"],
+    ["/explore", "교양탐색", "compass"],
+    ["/my-report", "내 리포트", "report"],
+    ["/jelly", "젤리", null],
+  ] as const;
   const account = state?.account;
   const courses = state?.courses ?? [];
   const byId = (id: string | null) => courses.find((c) => c.id === id);
@@ -163,13 +163,14 @@ export default function App() {
               교냥픽
             </Link>
             <nav aria-label="주 메뉴">
-              {navs.map(([href, label]) => (
+              {navs.map(([href, label, icon]) => (
                 <Link
                   key={href}
                   href={href}
                   className={path.startsWith(href) ? "on" : ""}
                   aria-current={path.startsWith(href) ? "page" : undefined}
                 >
+                  {icon ? <Icon name={icon} size={16} /> : <Paw size={16} />}
                   {label}
                 </Link>
               ))}
@@ -477,6 +478,7 @@ export default function App() {
               className="btn outline full adminButton"
               onClick={() => setProfileOpen(false)}
             >
+              <Icon name="shield" />
               관리자 모드
             </Link>
           )}
@@ -492,6 +494,7 @@ export default function App() {
               })
             }
           >
+            <Icon name="logout" size={16} />
             로그아웃
           </button>
         </Modal>
