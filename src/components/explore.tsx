@@ -4,7 +4,7 @@ import { Fragment, useRef, useState } from "react";
 import Link from "next/link";
 import { DEFAULT_FILTERS, SEMESTER } from "@/lib/catalog";
 import type { Course, Filters, Plan, Snapshot } from "@/lib/types";
-import { Choice, Empty, Lock, Paw } from "./shared";
+import { Choice, Empty, Lock, Modal, Paw } from "./shared";
 
 const DAYS = "월화수목금";
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 9);
@@ -458,6 +458,7 @@ export function ExploreResults({
   byId: (id: string | null) => Course | undefined;
   favorite: (id: string) => void;
 }) {
+  const [locked, setLocked] = useState<string | null>(null);
   // null means no recommendation was requested yet (e.g. the results URL was opened directly).
   if (!plans)
     return (
@@ -538,12 +539,12 @@ export function ExploreResults({
               </span>
               {!account.paid && (
                 <>
-                  <span className="tab locked">
+                  <button type="button" className="tab locked" aria-haspopup="dialog" onClick={() => setLocked("안정 추천안")}>
                     안정 추천안 <Lock />
-                  </span>
-                  <span className="tab locked">
+                  </button>
+                  <button type="button" className="tab locked" aria-haspopup="dialog" onClick={() => setLocked("도전 추천안")}>
                     도전 추천안 <Lock />
-                  </span>
+                  </button>
                 </>
               )}
             </div>
@@ -621,6 +622,33 @@ export function ExploreResults({
           </Link>
         </div>
       </div>
+      {locked && (
+        <Modal title={`${locked}은 잠겨 있어요`} eyebrow="추천안 잠금 해제" onClose={() => setLocked(null)}>
+          <p>
+            젤리를 한 번 충전하면 <strong>안정·소신·도전 추천안 3개</strong>가 모두 열려요. 안정 추천안은 경쟁 부담이 낮은
+            조합, 도전 추천안은 인기 과목을 포함한 조합이에요.
+          </p>
+          <div className="costTable">
+            <div>
+              <span>기본</span>
+              <b>젤리 5개 · 5,000원</b>
+            </div>
+            <div>
+              <span>더 많이</span>
+              <b>젤리 12개 · 10,000원</b>
+            </div>
+          </div>
+          <p className="note">충전한 젤리는 유효기간 없이 리포트 열람과 지망 변경에 쓸 수 있어요.</p>
+          <div className="modalActions">
+            <button type="button" className="btn outline lg" onClick={() => setLocked(null)}>
+              닫기
+            </button>
+            <Link className="btn primary lg" href="/jelly#charge" onClick={() => setLocked(null)}>
+              결제하기
+            </Link>
+          </div>
+        </Modal>
+      )}
     </>
   );
 }
