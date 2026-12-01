@@ -116,7 +116,7 @@ export default function AdminPage({
         <CourseAdmin courses={courses} onChanged={onCoursesChanged} notify={notify} />
       )}
       {tab === "jelly" && <JellyAdmin notify={notify} />}
-      {tab === "stats" && <StatsAdmin courses={courses} notify={notify} />}
+      {tab === "stats" && <StatsAdmin courses={courses} onChanged={onCoursesChanged} notify={notify} />}
       {tab === "reviews" && <ReviewAdmin courses={courses} notify={notify} />}
       {tab === "reports" && <Moderation courses={courses} allowed />}
     </>
@@ -672,30 +672,33 @@ type SeedStat = { courseId: string; ranks: number[]; updatedAt: string };
 
 function StatsAdmin({
   courses,
+  onChanged,
   notify,
 }: {
   courses: Course[];
+  onChanged: () => Promise<void>;
   notify: (text: string, error?: boolean) => void;
 }) {
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<Course | null>(null);
-  const [r1, setR1] = useState(10);
-  const [r2, setR2] = useState(5);
-  const [r3, setR3] = useState(3);
+  const [r1, setR1] = useState("10");
+  const [r2, setR2] = useState("5");
+  const [r3, setR3] = useState("3");
   const [seeds, setSeeds] = useState<SeedStat[]>([]);
   const [busy, setBusy] = useState(false);
 
-  async function loadSeeds() {
+  async function loadSeeds(silent = false) {
     try {
       const r = await adminApi<{ stats: SeedStat[] }>("/api/admin/stats");
       setSeeds(r.stats);
-    } catch {
-      // ignore initial load failure until migration is applied
+    } catch (e) {
+      if (!silent) notify((e as Error).message, true);
     }
   }
 
   useEffect(() => {
-    void loadSeeds();
+    void loadSeeds(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const seedMap = new Map(seeds.map((s) => [s.courseId, s]));
@@ -712,21 +715,26 @@ function StatsAdmin({
   function selectCourse(c: Course) {
     setPicked(c);
     const cur = seedMap.get(c.id);
-    setR1(cur?.ranks[0] ?? 10);
-    setR2(cur?.ranks[1] ?? 5);
-    setR3(cur?.ranks[2] ?? 3);
+    setR1(String(cur?.ranks[0] ?? 10));
+    setR2(String(cur?.ranks[1] ?? 5));
+    setR3(String(cur?.ranks[2] ?? 3));
   }
+
+  const parseRank = (s: string) => {
+    const n = Math.trunc(Number(s));
+    return Number.isFinite(n) ? Math.min(9999, Math.max(0, n)) : 0;
+  };
 
   async function save(ranks: [number, number, number]) {
     if (!picked) return;
     setBusy(true);
     try {
       await adminApi("/api/admin/stats", { courseId: picked.id, ranks });
-      await loadSeeds();
+      await Promise.all([loadSeeds(true), onChanged()]);
       notify(
         ranks.every((n) => n === 0)
-          ? `${picked.name} 모의 표본을 초기화했어요.`
-          : `${picked.name} 모의 표본(${ranks.join(" / ")})을 반영했어요.`,
+          ? `${picked.name} 지원자수를 초기화했어요.`
+          : `${picked.name} 지원자수(${ranks.join(" / ")})를 저장했어요.`,
       );
     } catch (e) {
       notify((e as Error).message, true);
@@ -740,7 +748,7 @@ function StatsAdmin({
       <section className="card stack">
         <div className="cardHead">
           <h2>강좌 선택</h2>
-          <span className="muted small">시드 설정됨 {seeds.length}개</span>
+          <span className="muted small">시드 설정됨 {seeds.length}개 / 총 {courses.length}개</span>
         </div>
         <input
           placeholder="과목명·코드·교수명 검색"
@@ -748,7 +756,7 @@ function StatsAdmin({
           onChange={(e) => setQuery(e.target.value)}
         />
         <ul className="plainList" style={{ maxHeight: 420, overflowY: "auto" }}>
-          {filtered.slice(0, 60).map((c) => {
+          {filtered.map((c) => {
             const s = seedMap.get(c.id);
             return (
               <li className="listRow" key={c.id}>
@@ -773,9 +781,9 @@ function StatsAdmin({
       </section>
 
       <section className="card stack">
-        <h2>시연용 모의 표본 입력</h2>
+        <h2>시연용 지원자수(모의 표본) 입력</h2>
         <p className="muted small">
-          1지망 표본을 5명 이상 넣으면 리포트 경쟁률과 교양탐색의 소신·안정·도전 라벨이 바로 활성화돼요.
+          1지망 지원자를 5명 이상 넣으면 리포트 경쟁률과 교양탐색의 소신·안정·도전 라벨이 바로 활성화돼요.
           5분 Cron이 돌아도 유지되며, 0/0/0으로 저장하면 초기화됩니다.
         </p>
         {picked ? (
@@ -791,30 +799,33 @@ function StatsAdmin({
                 <span>1지망 인원</span>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={9999}
                   value={r1}
-                  onChange={(e) => setR1(Math.max(0, Number(e.target.value) || 0))}
+                  onChange={(e) => setR1(e.target.value)}
                 />
               </label>
               <label className="field">
                 <span>2지망 인원</span>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={9999}
                   value={r2}
-                  onChange={(e) => setR2(Math.max(0, Number(e.target.value) || 0))}
+                  onChange={(e) => setR2(e.target.value)}
                 />
               </label>
               <label className="field">
                 <span>3지망 인원</span>
                 <input
                   type="number"
+                  inputMode="numeric"
                   min={0}
                   max={9999}
                   value={r3}
-                  onChange={(e) => setR3(Math.max(0, Number(e.target.value) || 0))}
+                  onChange={(e) => setR3(e.target.value)}
                 />
               </label>
             </div>
@@ -823,18 +834,18 @@ function StatsAdmin({
                 type="button"
                 className="btn primary"
                 disabled={busy}
-                onClick={() => void save([r1, r2, r3])}
+                onClick={() => void save([parseRank(r1), parseRank(r2), parseRank(r3)])}
               >
-                {busy ? "반영 중…" : "표본 저장"}
+                {busy ? "저장 중…" : "지원자수 저장"}
               </button>
               <button
                 type="button"
                 className="btn outline"
                 disabled={busy}
                 onClick={() => {
-                  setR1(0);
-                  setR2(0);
-                  setR3(0);
+                  setR1("0");
+                  setR2("0");
+                  setR3("0");
                   void save([0, 0, 0]);
                 }}
               >

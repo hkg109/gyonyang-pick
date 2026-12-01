@@ -12,13 +12,20 @@ export async function GET(request: Request) {
     const { data, error } = await (await supabase()).rpc(
       "admin_list_seed_stats",
     );
-    if (error)
+    if (error) {
+      console.error("[api/admin/stats GET]", error.message);
+      const missingFn =
+        error.message.includes("Could not find the function") ||
+        error.message.includes("does not exist");
       throw new AppError(
-        error.message.includes("운영자")
-          ? error.message
-          : "모의 표본 목록을 조회하지 못했습니다.",
+        missingFn
+          ? "DB 마이그레이션(202611300002_admin_seed_stats.sql)을 Supabase SQL Editor에서 먼저 실행해 주세요."
+          : error.message.includes("운영자")
+            ? error.message
+            : `모의 표본 목록을 조회하지 못했습니다. (${error.message})`,
         error.message.includes("운영자") ? 403 : 503,
       );
+    }
     return Response.json(
       { stats: data ?? [] },
       { headers: { "Cache-Control": "no-store" } },
@@ -54,15 +61,22 @@ export async function POST(request: Request) {
         p_ranks: ranks,
       },
     );
-    if (error)
+    if (error) {
+      console.error("[api/admin/stats POST]", error.message);
+      const missingFn =
+        error.message.includes("Could not find the function") ||
+        error.message.includes("does not exist");
       throw new AppError(
-        error.message.includes("운영자") ||
-          error.message.includes("강좌") ||
-          error.message.includes("표본")
-          ? error.message
-          : "모의 표본을 저장하지 못했습니다.",
+        missingFn
+          ? "DB 마이그레이션(202611300002_admin_seed_stats.sql)을 Supabase SQL Editor에서 먼저 실행해 주세요."
+          : error.message.includes("운영자") ||
+              error.message.includes("강좌") ||
+              error.message.includes("표본")
+            ? error.message
+            : `모의 표본을 저장하지 못했습니다. (${error.message})`,
         error.message.includes("운영자") ? 403 : 400,
       );
+    }
     return Response.json(
       { stat: data },
       { headers: { "Cache-Control": "no-store" } },

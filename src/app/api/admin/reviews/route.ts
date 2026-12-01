@@ -21,13 +21,20 @@ export async function GET(request: Request) {
       "admin_list_seed_reviews",
       { p_course: courseId },
     );
-    if (error)
+    if (error) {
+      console.error("[api/admin/reviews GET]", error.message);
+      const missingFn =
+        error.message.includes("Could not find the function") ||
+        error.message.includes("does not exist");
       throw new AppError(
-        error.message.includes("운영자")
-          ? error.message
-          : "수강평 목록을 조회하지 못했습니다.",
+        missingFn
+          ? "DB 마이그레이션(202612010001_admin_seed_reviews.sql)을 Supabase SQL Editor에서 먼저 실행해 주세요."
+          : error.message.includes("운영자")
+            ? error.message
+            : `수강평 목록을 조회하지 못했습니다. (${error.message})`,
         error.message.includes("운영자") ? 403 : 503,
       );
+    }
     return Response.json(
       { reviews: data ?? [] },
       { headers: { "Cache-Control": "no-store" } },
@@ -82,16 +89,23 @@ export async function POST(request: Request) {
         },
       },
     );
-    if (error)
+    if (error) {
+      console.error("[api/admin/reviews POST]", error.message);
+      const missingFn =
+        error.message.includes("Could not find the function") ||
+        error.message.includes("does not exist");
       throw new AppError(
-        error.message.includes("운영자") ||
-          error.message.includes("강좌") ||
-          error.message.includes("강의평") ||
-          error.message.includes("출석")
-          ? error.message
-          : "수강평을 추가하지 못했습니다.",
+        missingFn
+          ? "DB 마이그레이션(202612010001_admin_seed_reviews.sql)을 Supabase SQL Editor에서 먼저 실행해 주세요."
+          : error.message.includes("운영자") ||
+              error.message.includes("강좌") ||
+              error.message.includes("강의평") ||
+              error.message.includes("출석")
+            ? error.message
+            : `수강평을 추가하지 못했습니다. (${error.message})`,
         error.message.includes("운영자") ? 403 : 400,
       );
+    }
     return Response.json(
       { review: data },
       { headers: { "Cache-Control": "no-store" } },
