@@ -521,7 +521,7 @@ export default function App() {
       {terms && (
         <Modal title={terms} onClose={() => setTerms(null)}>
           <div className="termsText">
-            <p>교냥픽은 학교와 연결되지 않은 시연용 비공식 서비스입니다.</p>
+            <p>교냥픽은 학교와 연결되지 않은 비공식 서비스입니다.</p>
             <p>
               기본 정보와 지망은 추천·모의지원 집계에, 강의평은 익명 후기와
               통계에 사용됩니다. 학번은 수집하지 않으며 연락처나 다른 사람의

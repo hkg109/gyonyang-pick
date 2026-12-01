@@ -24,7 +24,7 @@ export default function ReportView({
   onReport: (id: string) => Promise<void>;
 }) {
   const { course, stats, reviews } = report;
-  // `summary` comes from the backend once the Claude summary API ships (docs/admin-api.md 4.1).
+  // `summary` comes from the backend from the AI summary API (docs/admin-api.md 4.1).
   const summary = (report as Report & { summary?: AiSummary | null }).summary;
   const sufficient = stats.ranks[0] >= 5 && course.capacity > 0;
   const ratio = course.capacity ? Math.round((stats.ranks[0] / course.capacity) * 100) : null;
@@ -121,7 +121,7 @@ export default function ReportView({
             <strong>AI 강의평 요약</strong>
             <p>{summary.text}</p>
             <span className="muted small">
-              강의평 {summary.reviewCount}건을 Claude가 요약했어요 · {date(summary.updatedAt)} · 원문과 다를 수 있으니
+              강의평 {summary.reviewCount}건을 AI가 요약했어요 · {date(summary.updatedAt)} · 원문과 다를 수 있으니
               아래 강의평도 확인해 주세요.
             </span>
           </div>

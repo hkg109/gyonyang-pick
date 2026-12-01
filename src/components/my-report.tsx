@@ -6,7 +6,7 @@ import { courseMeta } from "@/lib/catalog";
 import type { Course, Mutation, Snapshot } from "@/lib/types";
 import { Empty, Paw, date } from "./shared";
 
-// Calls Claude only on request (it costs money); the answer is tied to the candidates it was asked about.
+// Calls the AI only on request (it costs money); the answer is tied to the candidates it was asked about.
 function AdviceBox({ draft }: { draft: (string | null)[] }) {
   const key = JSON.stringify(draft);
   const [answer, setAnswer] = useState<{ key: string; text: string } | null>(null);
