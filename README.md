@@ -125,7 +125,7 @@ npm run test:api
 
 - Vitest: 추천·수강 제한·시간 충돌, 젤리·보상·재열람, 집계·서울 날짜 경계
 - PGlite: 마이그레이션을 실제 PostgreSQL 엔진에서 실행하고 RLS·함수 실행 권한·차감·보상·열람을 검증
-- API smoke: 로컬 시연 세션을 생성하고 같은 최초 열람 요청 5개를 동시에 보내 단일 차감, 보상, 지망 해제 후 재열람 등을 검증
+- API smoke: 로컬 시연 세션을 생성하고 같은 최초 열람 요청 5개를 동시에 보내 단일 차감, 보상, 지망에서 뺀 리포트 차단 등을 검증
 - GitHub Actions: push/PR에서 테스트와 프로덕션 빌드 실행
 
 PGlite 테스트는 Supabase Auth 사용자 테이블과 역할을 테스트용으로 구성합니다. 실제 Supabase의 Auth 훅·SMTP·Cron과 다중 연결 PostgreSQL 동시성까지 대신 검증하지는 않습니다. 브라우저 검증은 별도로 수행합니다.
