@@ -1,5 +1,6 @@
 "use client";
 
+import { sectionLabel } from "@/lib/catalog";
 import type { Report } from "@/lib/types";
 import { date } from "./shared";
 
@@ -52,7 +53,7 @@ export default function ReportView({
   return (
     <div className="report">
       <p className="muted">
-        {course.professor} · {course.section}분반 · {course.kind} · {course.credits}학점
+        {course.professor} · {sectionLabel(course.section)} · {course.kind} · {course.credits}학점
       </p>
       {report.example && (
         <p className="softNotice">

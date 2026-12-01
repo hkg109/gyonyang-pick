@@ -101,10 +101,13 @@ export const DEFAULT_FILTERS: Filters = {
   team: 0,
   time: "pm",
 };
+// Real Hanyang data stores the 5-digit class number (수업번호) where demo data has a 2-digit section.
+export const sectionLabel = (section: string) =>
+  /^\d{5,}$/.test(section) ? `수업번호 ${section}` : `${section}분반`;
 export function courseMeta(course: Course) {
   const time =
     course.meetings
       .map((m) => `${"월화수목금"[m.day]} ${m.start}:00–${m.end}:00`)
       .join(" / ") || "정해진 수업 시간 없음";
-  return `${course.professor} · ${course.section}분반 · ${course.credits}학점 · ${time}`;
+  return `${course.professor} · ${sectionLabel(course.section)} · ${course.credits}학점 · ${time}`;
 }

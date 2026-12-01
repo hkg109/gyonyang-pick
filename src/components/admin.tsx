@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DEPARTMENTS, SEMESTER } from "@/lib/catalog";
+import { DEPARTMENTS, SEMESTER, sectionLabel } from "@/lib/catalog";
 import type { Course, Entry, Review } from "@/lib/types";
 import Moderation from "./moderation";
 import { Empty, Modal, date } from "./shared";
@@ -462,7 +462,7 @@ function CourseAdmin({
       {removing && (
         <Modal title="강좌를 삭제할까요?" eyebrow={`${removing.semester} · ${removing.name}`} onClose={() => setRemoving(null)}>
           <p>
-            <strong>{removing.name}</strong> ({removing.professor} · {removing.section}분반)을 삭제하면 되돌릴 수 없어요.
+            <strong>{removing.name}</strong> ({removing.professor} · {sectionLabel(removing.section)})을 삭제하면 되돌릴 수 없어요.
           </p>
           <p className="note">
             이 강좌를 담은 즐겨찾기, 지망 칸, 모의지원 표본, 강의평, 리포트 열람 기록도 함께 지워져요. 지망에서는 뒤
@@ -973,7 +973,7 @@ function ReviewAdmin({
               <div>
                 <strong>{c.name}</strong>
                 <span className="muted small">
-                  {c.code} · {c.professor} · {c.section}분반
+                  {c.code} · {c.professor} · {sectionLabel(c.section)}
                 </span>
               </div>
               <button

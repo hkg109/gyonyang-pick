@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { SEMESTER } from "@/lib/catalog";
+import { SEMESTER, sectionLabel } from "@/lib/catalog";
 import type { Mutation, Snapshot } from "@/lib/types";
 import { Choice, Empty, Paw } from "./shared";
 
@@ -169,7 +169,7 @@ export default function ReviewForm({
               <option value="">분반 선택</option>
               {byProfessor.map((c) => (
                 <option key={c.id} value={c.section} disabled={completed.includes(c.id)}>
-                  {c.section}분반{completed.includes(c.id) ? " · 작성 완료" : ""}
+                  {sectionLabel(c.section)}{completed.includes(c.id) ? " · 작성 완료" : ""}
                 </option>
               ))}
             </select>
