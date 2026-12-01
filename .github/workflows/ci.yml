@@ -12,3 +12,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Demo-mode browser flow against the production build (no Supabase env in CI).
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
