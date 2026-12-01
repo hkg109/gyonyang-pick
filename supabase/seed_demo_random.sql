@@ -1,18 +1,24 @@
 -- Demo seed SQL:
--- 1) Random 1st/2nd/3rd rank applicant counts (0..2000) for every course
--- 2) 20 reviews per course with rating 2..5 (distinct per-course average) and matching short Korean text
+-- 1) Random 1st/2nd/3rd rank applicant counts (0..900) for all courses,
+--    with "AI혁명:최첨단비즈니스전략마스터하기" pinned to [1000, 1000, 1000].
+-- 2) 20 reviews per course with rating 2..5 (distinct per-course average) and short text,
+--    with "AI혁명:최첨단비즈니스전략마스터하기" pinned to rating 5.0 (all 20 reviews = 5).
 
 BEGIN;
 
--- 1. 모든 과목에 1·2·3지망 지원자수 난수(0~2000) 임의 입력
+-- 1. 모든 과목 지원자수: 0~900 난수 (AI혁명:최첨단비즈니스전략마스터하기 = 1000/1000/1000 고정)
 insert into public.admin_seed_stats (course_id, ranks, updated_at)
 select
   o.id,
-  jsonb_build_array(
-    floor(random() * 2001)::integer,
-    floor(random() * 2001)::integer,
-    floor(random() * 2001)::integer
-  ),
+  case
+    when o.data->>'name' = 'AI혁명:최첨단비즈니스전략마스터하기'
+      then '[1000, 1000, 1000]'::jsonb
+    else jsonb_build_array(
+      floor(random() * 901)::integer,
+      floor(random() * 901)::integer,
+      floor(random() * 901)::integer
+    )
+  end,
   now()
 from public.offerings o
 on conflict (course_id) do update
@@ -21,12 +27,14 @@ on conflict (course_id) do update
 
 select public.refresh_public_stats(true);
 
--- 2. 기존 테스트 수강평 초기화 후, 모든 과목마다 20개씩 (별점 2~5, 과목별 평균 차이, 별점별 짧은 수강평) 입력
+-- 2. 기존 테스트 수강평 & AI 요약 캐시 초기화 후 과목당 20개씩 입력
 delete from public.admin_seed_reviews;
+delete from public.review_summaries;
 
 with course_base as (
   select
     o.id as course_id,
+    (o.data->>'name' = 'AI혁명:최첨단비즈니스전략마스터하기') as is_special,
     least(greatest(coalesce((o.data->>'assignment')::integer, 1), 0), 3) as assignment,
     least(greatest(coalesce((o.data->>'team')::integer, 0), 0), 3) as team,
     (2.2 + random() * 2.7) as target_avg
@@ -34,10 +42,14 @@ with course_base as (
 ), raw_reviews as (
   select
     cb.course_id,
+    cb.is_special,
     cb.assignment,
     cb.team,
     gs as seq,
-    least(5, greatest(2, round(cb.target_avg + (random() - 0.5) * 2.2)::integer)) as rating,
+    case
+      when cb.is_special then 5
+      else least(5, greatest(2, round(cb.target_avg + (random() - 0.5) * 2.2)::integer))
+    end as rating,
     floor(random() * 5)::integer as txt_idx,
     floor(random() * 4)::integer as exam_cnt
   from course_base cb
@@ -49,10 +61,11 @@ insert into public.admin_seed_reviews (
 select
   r.course_id,
   r.rating,
-  case r.rating
-    when 5 then (array['A+','A+','A0'])[1 + (r.seq % 3)]
-    when 4 then (array['A+','A0','B+'])[1 + (r.seq % 3)]
-    when 3 then (array['A0','B+','B0'])[1 + (r.seq % 3)]
+  case
+    when r.is_special then 'A+'
+    when r.rating = 5 then (array['A+','A+','A0'])[1 + (r.seq % 3)]
+    when r.rating = 4 then (array['A+','A0','B+'])[1 + (r.seq % 3)]
+    when r.rating = 3 then (array['A0','B+','B0'])[1 + (r.seq % 3)]
     else (array['B0','C 이하','B+'])[1 + (r.seq % 3)]
   end,
   r.assignment,
