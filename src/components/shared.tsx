@@ -267,6 +267,16 @@ export function ProfileEditor({
 
 // Small stroke icons (24px grid). Decorative unless a label is given.
 const ICONS = {
+  palette: "M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1-4c-1-1 0-2 1-2h2a4 4 0 0 0 4-4 8 8 0 0 0-9-8zM7 9h.01M10 6h.01M15 6h.01M18 9h.01",
+  sliders: "M4 7h9M17 7h3M4 17h3M11 17h9M13 4v6M7 14v6",
+  graduation: "M2 9l10-5 10 5-10 5zM6 11v6c4 3 8 3 12 0v-6M22 9v7",
+  clock: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2",
+  arrow: "M4 12h16M14 6l6 6-6 6",
+  check: "M5 12l4 4L19 6",
+  book: "M12 5v16M12 5C9 3 5 3 3 4v15c3-1 6-1 9 2 3-3 6-3 9-2V4c-2-1-6-1-9 1z",
+  monitor: "M4 4h16a1 1 0 0 1 1 1v11H3V5a1 1 0 0 1 1-1zM9 21h6M12 16v5M8 8h8M8 11h4",
+  play: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM10 8l6 4-6 4z",
+  user: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM5 21v-2a7 7 0 0 1 14 0v2",
   reset: "M3 12a9 9 0 1 0 3-6.7M3 4v5h5",
   search: "M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4",
   home: "M3 11l9-7 9 7M5 10v10h5v-6h4v6h5V10",

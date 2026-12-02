@@ -8,7 +8,8 @@ import { Choice, Empty, Icon, Lock, Modal, Paw } from "./shared";
 
 const DAYS = "월화수목금";
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 9);
-const KINDS = ["대면", "SMART", "e-러닝"];
+const KINDS = ["대면", "SMART", "e-러닝"] as const;
+const KIND_ICONS = { "대면": "book", SMART: "monitor", "e-러닝": "play" } as const;
 
 export function ExploreConditions({
   filters,
@@ -138,12 +139,22 @@ export function ExploreConditions({
           </div>
         </section>
         <aside className="card filterCard" aria-label="추천 조건">
-          <section className="stack small-gap">
-            <h2 className="miniTitle">들을 교양 학점 (최대 20학점)</h2>
+          <div className="filterHeading">
+            <span className="filterHeadingIcon"><Icon name="sliders" size={22} /></span>
+            <div>
+              <h2>내 추천 조건</h2>
+              <p>나에게 맞는 수업 스타일을 골라보세요.</p>
+            </div>
+          </div>
+          <section className="filterSection">
+            <div className="filterSectionHeading">
+              <h3><Icon name="graduation" size={19} />들을 교양 학점</h3>
+              <span className="tag soft">최대 20학점</span>
+            </div>
             <div className="creditRange">
-              <label className="srOnly" htmlFor="cmin">
-                최소 학점
-              </label>
+              <label className="creditField" htmlFor="cmin">
+                <span>최소 학점</span>
+                <span className="creditInput">
               <input
                 id="cmin"
                 type="number"
@@ -164,10 +175,13 @@ export function ExploreConditions({
                 }}
                 aria-label="최소 학점 (1~20)"
               />
-              <span>~</span>
-              <label className="srOnly" htmlFor="cmax">
-                최대 학점
+                  <span aria-hidden="true">학점</span>
+                </span>
               </label>
+              <span className="creditSeparator" aria-hidden="true">~</span>
+              <label className="creditField" htmlFor="cmax">
+                <span>최대 학점</span>
+                <span className="creditInput">
               <input
                 id="cmax"
                 type="number"
@@ -188,18 +202,25 @@ export function ExploreConditions({
                 }}
                 aria-label="최대 학점 (1~20)"
               />
-              <span className="muted small">학점</span>
+                  <span aria-hidden="true">학점</span>
+                </span>
+              </label>
             </div>
           </section>
-          <fieldset className="stack small-gap">
-            <legend className="miniTitle">강좌 유형</legend>
-            <div className="choices">
+          <fieldset className="filterSection">
+            <legend className="filterSectionHeading">
+              <span><Icon name="book" size={18} />강좌 유형</span>
+              <span className="filterHint">복수 선택 가능</span>
+            </legend>
+            <div className="courseTypeOptions">
               {KINDS.map((kind) => {
                 const on = filters.kinds.includes(kind);
                 return (
-                  <label className={`choice ${on ? "on" : ""}`} key={kind}>
+                  <label className={`courseTypeOption ${on ? "on" : ""}`} key={kind}>
                     <input
+                      className="srOnly"
                       type="checkbox"
+                      aria-label={kind}
                       checked={on}
                       onChange={() =>
                         setFilters({
@@ -210,15 +231,19 @@ export function ExploreConditions({
                         })
                       }
                     />
-                    {kind}
+                    <Icon name={KIND_ICONS[kind]} size={23} />
+                    <strong>{kind}</strong>
+                    <span>{kind === "대면" ? "캠퍼스 수업" : kind === "SMART" ? "온·오프라인" : "온라인 강의"}</span>
+                    <span className="courseTypeCheck" aria-hidden="true"><Icon name="check" size={12} /></span>
                   </label>
                 );
               })}
             </div>
           </fieldset>
-          <fieldset className="stack small-gap">
-            <legend className="miniTitle">선호 조건</legend>
-            <span className="subLabel">과제 부담</span>
+          <fieldset className="filterSection preferenceSection">
+            <legend className="filterSectionHeading"><span><Icon name="sliders" size={18} />선호 조건</span></legend>
+            <div className="preferenceRow">
+            <span className="preferenceLabel"><Icon name="clipboard" size={18} />과제 부담</span>
             <Choice
               values={[
                 [0, "적게"],
@@ -228,7 +253,9 @@ export function ExploreConditions({
               value={filters.assignment}
               onChange={(n) => setFilters({ ...filters, assignment: Number(n) })}
             />
-            <span className="subLabel">팀플</span>
+            </div>
+            <div className="preferenceRow">
+            <span className="preferenceLabel"><Icon name="user" size={18} />팀플</span>
             <Choice
               values={[
                 [0, "없는 수업"],
@@ -237,7 +264,9 @@ export function ExploreConditions({
               value={filters.team}
               onChange={(n) => setFilters({ ...filters, team: Number(n) })}
             />
-            <span className="subLabel">선호 시간대</span>
+            </div>
+            <div className="preferenceRow">
+            <span className="preferenceLabel"><Icon name="clock" size={18} />선호 시간대</span>
             <Choice
               values={[
                 ["am", "오전"],
@@ -247,15 +276,19 @@ export function ExploreConditions({
               value={filters.time}
               onChange={(n) => setFilters({ ...filters, time: n as Filters["time"] })}
             />
+            </div>
           </fieldset>
-          <div className="infoBox">
-            <strong>항상 적용되는 규칙</strong>
-            가능 시간 밖·시간 충돌 과목 제외 · e-러닝 타입 C·D는 추천안당 1강좌 ·
-            유학생 e-러닝 1개 · 학년·학과·국적·P/F 수강 제한 · 학점 범위
+          <div className="filterRules">
+            <strong><Icon name="shield" size={17} />이 조건은 자동으로 확인해요</strong>
+            <ul>
+              <li>가능 시간·시간 충돌·학점 범위</li>
+              <li>e-러닝 C·D 합계 1강좌 · 유학생 e-러닝 1개</li>
+              <li>학년·학과·국적·P/F 수강 제한</li>
+            </ul>
           </div>
           <button
             type="button"
-            className="btn primary full xl pushDown"
+            className="btn primary full xl pushDown filterRecommend"
             disabled={
               busy ||
               !filters.available.length ||
@@ -266,7 +299,9 @@ export function ExploreConditions({
             }
             onClick={onRecommend}
           >
-            {busy ? "추천안을 찾고 있어요…" : "이 조건으로 추천받기 →"}
+            <Icon name="compass" size={19} />
+            {busy ? "추천안을 찾고 있어요…" : "이 조건으로 추천받기"}
+            <Icon name="arrow" size={18} />
           </button>
         </aside>
       </div>
@@ -356,44 +391,52 @@ export function CourseSearch({
           }}
         />
       </div>
-      <div className="choices" role="group" aria-label="검색 조건">
-        {KINDS.map((k) => (
+      <div className="searchFilters" role="group" aria-label="검색 조건">
+        <div className="searchFilterGroup" role="group" aria-label="강좌 유형">
+          {KINDS.map((k) => (
+            <button
+              type="button"
+              key={k}
+              className="choice searchFilterChip"
+              aria-pressed={kinds.includes(k)}
+              onClick={() => toggleKind(k)}
+            >
+              <Icon name={kinds.includes(k) ? "check" : KIND_ICONS[k]} size={17} />
+              {k}
+            </button>
+          ))}
+        </div>
+        <span className="searchFilterDivider" aria-hidden="true" />
+        <div className="searchFilterGroup" role="group" aria-label="수업 선호">
           <button
             type="button"
-            key={k}
-            className={`choice ${kinds.includes(k) ? "on" : ""}`}
-            aria-pressed={kinds.includes(k)}
-            onClick={() => toggleKind(k)}
+            className="choice searchFilterChip"
+            aria-pressed={lowWork}
+            onClick={() => {
+              setLowWork(!lowWork);
+              setShown(PAGE);
+            }}
           >
-            {k}
+            <Icon name={lowWork ? "check" : "clipboard"} size={17} />
+            과제 적게
           </button>
-        ))}
-        <button
-          type="button"
-          className={`choice ${lowWork ? "on" : ""}`}
-          aria-pressed={lowWork}
-          onClick={() => {
-            setLowWork(!lowWork);
-            setShown(PAGE);
-          }}
-        >
-          과제 적게
-        </button>
-        <button
-          type="button"
-          className={`choice ${noTeam ? "on" : ""}`}
-          aria-pressed={noTeam}
-          onClick={() => {
-            setNoTeam(!noTeam);
-            setShown(PAGE);
-          }}
-        >
-          팀플 없는 수업
-        </button>
+          <button
+            type="button"
+            className="choice searchFilterChip"
+            aria-pressed={noTeam}
+            onClick={() => {
+              setNoTeam(!noTeam);
+              setShown(PAGE);
+            }}
+          >
+            <Icon name={noTeam ? "check" : "user"} size={17} />
+            팀플 없는 수업
+          </button>
+        </div>
         {(active || kinds.length > 0) && (
           <button
             type="button"
-            className="iconButton small"
+            className="searchFilterReset"
             aria-label="검색 조건 초기화"
             title="검색 조건 초기화"
             onClick={() => {
@@ -404,7 +447,8 @@ export function CourseSearch({
               setShown(PAGE);
             }}
           >
-            <Icon name="reset" />
+            <Icon name="reset" size={15} />
+            초기화
           </button>
         )}
       </div>

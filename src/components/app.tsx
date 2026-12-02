@@ -298,6 +298,7 @@ export default function App() {
               {path === "/admin" && (
                 <AdminPage
                   allowed={!!account?.admin}
+                  local={mode === "demo"}
                   courses={courses}
                   notify={notify}
                   onCoursesChanged={async () => setState(await api<Snapshot>("/api/session"))}

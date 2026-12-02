@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DEPARTMENTS, SEMESTER, sectionLabel } from "@/lib/catalog";
 import type { Course, Entry, Review } from "@/lib/types";
 import Moderation from "./moderation";
+import ThemeSettings from "./theme-settings";
 import { Empty, Icon, Modal, date } from "./shared";
 
 type AdminUser = { id: string; email: string; balance: number; entries: Entry[] };
@@ -65,16 +66,18 @@ export function courseProblem(c: Course): string | null {
 
 export default function AdminPage({
   allowed,
+  local = false,
   courses,
   onCoursesChanged,
   notify,
 }: {
   allowed: boolean;
+  local?: boolean;
   courses: Course[];
   onCoursesChanged: () => Promise<void>;
   notify: (text: string, error?: boolean) => void;
 }) {
-  const [tab, setTab] = useState<"courses" | "jelly" | "stats" | "reviews" | "reports">("courses");
+  const [tab, setTab] = useState<"courses" | "jelly" | "stats" | "reviews" | "reports" | "design">(local ? "design" : "courses");
   if (!allowed)
     return (
       <div className="card">
@@ -97,6 +100,7 @@ export default function AdminPage({
               ["stats", "지원자수 입력"],
               ["reviews", "수강평 추가"],
               ["reports", "신고 검토"],
+              ["design", "사이트 디자인"],
             ] as const
           ).map(([key, label]) => (
             <button
@@ -104,6 +108,8 @@ export default function AdminPage({
               type="button"
               role="tab"
               aria-selected={tab === key}
+              disabled={local && key !== "design"}
+              title={local && key !== "design" ? "Supabase 연결 후 사용할 수 있어요." : undefined}
               className={`tab ${tab === key ? "on" : ""}`}
               onClick={() => setTab(key)}
             >
@@ -112,6 +118,7 @@ export default function AdminPage({
           ))}
         </div>
       </div>
+      {local && <p className="infoBox small">로컬 관리자 시연 모드예요. 사이트 색상을 저장하고 확인할 수 있어요. 다른 관리 메뉴는 Supabase 연결 후 사용할 수 있어요.</p>}
       {tab === "courses" && (
         <CourseAdmin courses={courses} onChanged={onCoursesChanged} notify={notify} />
       )}
@@ -119,6 +126,7 @@ export default function AdminPage({
       {tab === "stats" && <StatsAdmin courses={courses} onChanged={onCoursesChanged} notify={notify} />}
       {tab === "reviews" && <ReviewAdmin courses={courses} notify={notify} />}
       {tab === "reports" && <Moderation courses={courses} allowed />}
+      {tab === "design" && <ThemeSettings notify={notify} />}
     </>
   );
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import App from "@/components/app";
+import SiteTheme from "@/components/site-theme";
 import "./globals.css";
 export const metadata: Metadata = {
   title: "교냥픽 | 나에게 맞는 교양을 고르는 방법",
@@ -15,6 +16,7 @@ export default function RootLayout({
   return (
     <html lang="ko" data-scroll-behavior="smooth">
       <body>
+        <SiteTheme />
         <App />
         {children}
       </body>

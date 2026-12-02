@@ -68,6 +68,7 @@ export function assertOrigin(request: Request) {
     throw new AppError("허용되지 않은 요청입니다.", 403);
 }
 type DemoDB = {
+  siteColor?: string;
   accounts: Record<string, Account>;
   stats: PublicStats[];
   updatedAt: string;
@@ -140,7 +141,7 @@ export async function getSnapshot(request: Request): Promise<Snapshot> {
       if (!a) throw new AppError("시연 세션이 만료됐어요.", 401);
       refreshDemo(db);
       return {
-        account: publicAccount(a),
+        account: { ...publicAccount(a), admin: true },
         courses: CATALOG,
         mode: "demo",
         updatedAt: db.updatedAt,
@@ -275,8 +276,9 @@ export async function getReport(request: Request, id: string): Promise<Report> {
     summary,
   };
 }
-export async function requireAdmin(request: Request) {
-  if (!configured() || !(await getSnapshot(request)).account.admin)
+export async function requireAdmin(request: Request, allowDemo = false) {
+  // Demo sessions are restricted to localhost by demoId; deployment roles still come from the DB.
+  if ((!configured() && !allowDemo) || !(await getSnapshot(request)).account.admin)
     throw new AppError("운영자 권한이 필요합니다.", 403);
 }
 export function failure(error: unknown) {

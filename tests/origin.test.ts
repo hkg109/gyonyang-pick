@@ -1,5 +1,14 @@
-import { describe, expect, it } from "vitest";
-import { assertOrigin } from "../src/lib/server";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { assertLocal, assertOrigin } from "../src/lib/server";
+
+afterEach(() => vi.unstubAllEnvs());
+it("로컬 시연 관리자 접근은 배포 환경과 외부 호스트에서 차단한다", () => {
+  vi.stubEnv("VERCEL", "");
+  expect(() => assertLocal(new Request("http://localhost:3100/admin"))).not.toThrow();
+  expect(() => assertLocal(new Request("https://gyonyang-pick.vercel.app/admin"))).toThrow(expect.objectContaining({ status: 503 }));
+  vi.stubEnv("VERCEL", "1");
+  expect(() => assertLocal(new Request("http://localhost:3100/admin"))).toThrow(expect.objectContaining({ status: 503 }));
+});
 
 // Next dev rewrites request.url to localhost, so the check must use the Host header.
 const post = (origin: string | null, host = "127.0.0.1:3000") =>
