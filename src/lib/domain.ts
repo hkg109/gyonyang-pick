@@ -57,6 +57,36 @@ export function newAccount(id: string): Account {
     consentAt: new Date().toISOString(),
   };
 }
+export function updateRanks(
+  current: (string | null)[],
+  rank: number,
+  id: string | null,
+): (string | null)[] {
+  const compact = (arr: (string | null)[]) => {
+    const filled = arr.filter((x): x is string => !!x);
+    return [filled[0] ?? null, filled[1] ?? null, filled[2] ?? null];
+  };
+  const next: (string | null)[] = [
+    current[0] ?? null,
+    current[1] ?? null,
+    current[2] ?? null,
+  ];
+  if (rank < 0 || rank > 2) return next;
+  if (!id) {
+    next[rank] = null;
+    return compact(next);
+  }
+  const prev = next.indexOf(id);
+  if (prev === rank) return next;
+  if (prev >= 0) {
+    const target = next[rank];
+    next[rank] = id;
+    next[prev] = target;
+    return compact(next);
+  }
+  next[rank] = id;
+  return compact(next);
+}
 export function validateRanks(
   ranks: (string | null)[],
   catalog: Course[],

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { DEFAULT_FILTERS, SEMESTER } from "@/lib/catalog";
+import { updateRanks } from "@/lib/domain";
 import type { Course, Filters, Mutation, Plan, Report, Snapshot } from "@/lib/types";
 import AuthView from "./auth-view";
 import { ExploreConditions, ExploreResults } from "./explore";
@@ -140,11 +141,7 @@ export default function App() {
       path,
     ) || !account;
   const setRank = (rank: number, id: string | null) =>
-    setDraft((old) =>
-      old.map((value, i) =>
-        i === rank ? id : value === id && id ? null : value,
-      ),
-    );
+    setDraft((old) => updateRanks(old, rank, id));
   const dirty = JSON.stringify(draft) !== JSON.stringify(account?.ranks);
   const rankLabel = (id: string) => {
     const i = account?.ranks.indexOf(id) ?? -1;

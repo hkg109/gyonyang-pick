@@ -8,6 +8,7 @@ import {
   mutate,
   newAccount,
   refreshMinutes,
+  updateRanks,
 } from "../src/lib/domain";
 import { overlap, recommend, validCombination } from "../src/lib/recommend";
 import type { Mutation, Review } from "../src/lib/types";
@@ -109,6 +110,16 @@ describe("지망과 젤리", () => {
     const action = review("course-21");
     action.review.text = "연락 주세요 010-1234-5678";
     expect(() => apply(a, action)).toThrow("연락처");
+  });
+  it("지망 담기·교체·순서 교환·빼기가 빈칸 없이 동작한다", () => {
+    // 1지망이 비어 있어도 2지망에 담으면 1지망부터 채움
+    expect(updateRanks([null, null, null], 1, "c1")).toEqual(["c1", null, null]);
+    // 3개 찬 상태에서 새 과목을 2지망에 담으면 기존 2지망을 교체
+    expect(updateRanks(["c1", "c2", "c3"], 1, "c4")).toEqual(["c1", "c4", "c3"]);
+    // 이미 지망에 있는 과목을 다른 지망에 담으면 자리 교환(순서만 변경)
+    expect(updateRanks(["c1", "c2", "c3"], 1, "c1")).toEqual(["c2", "c1", "c3"]);
+    // 1지망을 빼면 뒤 과목들이 앞으로 당겨져 빈칸이 생기지 않음
+    expect(updateRanks(["c1", "c2", "c3"], 0, null)).toEqual(["c2", "c3", null]);
   });
 });
 describe("추천", () => {
