@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { courseMeta } from "@/lib/catalog";
+import { courseMeta, formatMeetings } from "@/lib/catalog";
 import type { Course, Mutation, Snapshot } from "@/lib/types";
 import { Empty, Paw, date } from "./shared";
 
@@ -50,10 +50,6 @@ function AdviceBox({ draft }: { draft: (string | null)[] }) {
     </div>
   );
 }
-
-const timeText = (c: Course) =>
-  c.meetings.map((m) => `${"월화수목금"[m.day]} ${m.start}:00 - ${m.end}:00`).join(" / ") ||
-  "정해진 시간 없음";
 
 // "지망에 담기" opens a small menu to choose the rank (design reference p.2).
 function PickMenu({ course, rank, onPick }: { course: Course; rank: number; onPick: (i: number) => void }) {
@@ -163,11 +159,9 @@ export default function MyReportPage({
           {draft.map((id, i) => {
             const c = byId(id);
             const savedHere = account.saved && account.ranks[i] === id;
-            // Swap with the neighbour; reordering the same courses is free.
+            // Swap with the neighbour using the same setRank rule as PickMenu.
             const move = (to: number) => {
-              const other = draft[to];
-              setRank(to, id);
-              setRank(i, other);
+              if (id) setRank(to, id);
             };
             return (
               <li className="wishRow" key={i}>
@@ -177,7 +171,7 @@ export default function MyReportPage({
                     <>
                       <strong>{c.name}</strong>
                       <span className="muted small">
-                        {timeText(c)} · {c.professor}
+                        {formatMeetings(c)} · {c.professor}
                       </span>
                     </>
                   ) : (

@@ -2,7 +2,7 @@
 
 import { Fragment, useRef, useState } from "react";
 import Link from "next/link";
-import { DEFAULT_FILTERS, SEMESTER } from "@/lib/catalog";
+import { DEFAULT_FILTERS, SEMESTER, formatMeetings } from "@/lib/catalog";
 import type { Course, Filters, Plan, Snapshot } from "@/lib/types";
 import { Choice, Empty, Icon, Lock, Modal, Paw } from "./shared";
 
@@ -460,7 +460,7 @@ export function CourseSearch({
                 <div>
                   <strong>{c.name}</strong>
                   <span className="muted small">
-                    {c.professor} · {c.kind} · {c.credits}학점 · {c.area} · 과제{" "}
+                    {c.professor} · {c.kind} · {c.credits}학점 · {formatMeetings(c)} · {c.area} · 과제{" "}
                     {["없음", "적음", "보통", "많음"][c.assignment]} · 팀플{" "}
                     {["없음", "적음", "보통", "많음"][c.team]}
                   </span>
@@ -628,11 +628,7 @@ export function ExploreResults({
                       <span className="tag">{c.area}</span>
                     </div>
                     <span className="muted">
-                      {c.credits}학점 ·{" "}
-                      {c.meetings
-                        .map((m) => `${DAYS[m.day]} ${m.start}:00–${m.end}:00`)
-                        .join(" / ") || "정해진 수업 시간 없음"}{" "}
-                      · {c.professor}
+                      {c.credits}학점 · {formatMeetings(c)} · {c.professor}
                     </span>
                     {plan.reasons[id] && (
                       <span className="reason">추천 이유 · {plan.reasons[id]}</span>
