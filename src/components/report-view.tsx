@@ -103,7 +103,13 @@ export default function ReportView({
         <div className="competition">
           <div className="ratioBox">
             <span className="muted small">1지망 기준 정원 대비</span>
-            <strong>{sufficient ? `${ratio}%` : "표본 부족"}</strong>
+            <strong>
+              {sufficient
+                ? ratio !== null && ratio > 500
+                  ? "500% 이상"
+                  : `${ratio}%`
+                : "표본 부족"}
+            </strong>
             <span className={`levelBadge ${sufficient ? level : ""}`}>
               {sufficient ? level : "1지망 5명 미만"}
             </span>
