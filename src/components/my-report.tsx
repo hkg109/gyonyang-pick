@@ -57,6 +57,8 @@ function PickMenu({ course, rank, onPick }: { course: Course; rank: number; onPi
   return (
     <div
       className="rowMenu"
+      // Safari (iPad/iPhone) does not focus a tapped button, so the blur below would close the menu before the tap lands.
+      onMouseDown={(e) => e.preventDefault()}
       onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setOpen(false)}
       onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
     >
