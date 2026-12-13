@@ -192,7 +192,7 @@ export default function App() {
           로컬 시연 · 과목과 교수 정보는 예시이며 실제 결제는 발생하지 않아요.
         </div>
       )}
-      {state?.mode === "guest" && !isAuth && (
+      {state?.mode === "guest" && !isAuth && !isHome && (
         <div className="demoStrip">
           로그인 없이 둘러보는 중이에요. 지망은 경쟁률에 반영되지 않고, 표본 제출과 강의평은 로그인 후 쓸 수 있어요.{" "}
           <Link className="textLink" href="/login">
