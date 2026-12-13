@@ -270,6 +270,25 @@ export default function AuthView({
             </p>
           </>
         )}
+        {mode === "supabase" && !reset && !newPassword && (
+          <>
+            <div className="orDivider">
+              <span>또는</span>
+            </div>
+            <button
+              type="button"
+              className="btn outline full lg"
+              disabled={busy}
+              onClick={() => void onAuth({ type: "guest" })}
+            >
+              <Paw size={18} />
+              로그인 없이 둘러보기
+            </button>
+            <p className="note center">
+              추천·리포트·AI 도우미를 바로 써 볼 수 있어요. 둘러본 내용은 이 브라우저에만 잠시 저장돼요.
+            </p>
+          </>
+        )}
         <div className="authLinks">
           {reset || newPassword ? (
             <Link href={newPassword ? "/home" : "/login"}>

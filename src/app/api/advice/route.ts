@@ -1,4 +1,5 @@
 import {
+  ALL_GUESTS,
   consumeDemoAdviceQuota,
   geminiConfigured,
   generateWishlistAdvice,
@@ -56,6 +57,7 @@ export async function POST(request: Request) {
       }
     } else {
       consumeDemoAdviceQuota(state.account.id);
+      if (state.mode === "guest") consumeDemoAdviceQuota(ALL_GUESTS);
     }
 
     const statsList = await getStats(request);
@@ -68,7 +70,8 @@ export async function POST(request: Request) {
     try {
       text = await generateWishlistAdvice(items);
     } catch (error) {
-      await refundAdviceQuota(state.account.id, state.mode);
+      await refundAdviceQuota(state.account.id, state.mode === "supabase" ? "supabase" : "demo");
+      if (state.mode === "guest") await refundAdviceQuota(ALL_GUESTS, "demo");
       throw error;
     }
     return Response.json(

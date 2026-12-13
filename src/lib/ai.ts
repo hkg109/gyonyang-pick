@@ -119,6 +119,11 @@ const aiGlobals = globalThis as typeof globalThis & {
   demoAdviceUsage?: Map<string, { date: string; count: number }>;
 };
 
+// Guests share the project's free Gemini quota and can restart a visit at will, so they also share one daily cap.
+// shortcut: counted per server instance; move to a DB counter if guests ever drain the quota.
+export const ALL_GUESTS = "all-guests";
+const ALL_GUESTS_LIMIT = 50;
+
 export function consumeDemoAdviceQuota(userId: string) {
   const today = new Date().toLocaleDateString("en-CA", {
     timeZone: "Asia/Seoul",
@@ -126,7 +131,7 @@ export function consumeDemoAdviceQuota(userId: string) {
   aiGlobals.demoAdviceUsage ??= new Map();
   const prev = aiGlobals.demoAdviceUsage.get(userId);
   const next = prev && prev.date === today ? prev.count + 1 : 1;
-  if (next > 5) throw new AppError("오늘은 AI 도우미를 모두 사용했어요.", 429);
+  if (next > (userId === ALL_GUESTS ? ALL_GUESTS_LIMIT : 5)) throw new AppError("오늘은 AI 도우미를 모두 사용했어요.", 429);
   aiGlobals.demoAdviceUsage.set(userId, { date: today, count: next });
 }
 

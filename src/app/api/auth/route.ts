@@ -1,10 +1,12 @@
 import { cookies } from "next/headers";
+import { GUEST_COOKIE } from "@/lib/guest";
 import { AppError, isSchoolEmail, validateProfile } from "@/lib/domain";
 import {
   assertOrigin,
   configured,
   demoLogin,
   failure,
+  guestLogin,
   supabase,
 } from "@/lib/server";
 export async function POST(request: Request) {
@@ -15,9 +17,14 @@ export async function POST(request: Request) {
       await demoLogin(request);
       return Response.json({ ok: true });
     }
+    if (body.type === "guest" && configured()) {
+      await guestLogin();
+      return Response.json({ ok: true });
+    }
     if (body.type === "logout") {
       if (configured()) await (await supabase()).auth.signOut();
       (await cookies()).delete("gyonyang_demo");
+      (await cookies()).delete(GUEST_COOKIE);
       return Response.json({ ok: true });
     }
     if (!configured())

@@ -14,6 +14,7 @@ import {
   newAccount,
   refreshMinutes,
 } from "./domain";
+import { decodeGuest, encodeGuest, GUEST_COOKIE, mutateGuest, newGuest } from "./guest";
 import type {
   Account,
   Course,
@@ -133,6 +134,70 @@ function publicAccount(account: Account) {
   const { receipts: _receipts, ...visible } = account;
   return visible;
 }
+function serviceClient() {
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY)
+    throw new AppError("서버용 Supabase 키를 설정해 주세요.", 503);
+  return createClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+    { auth: { persistSession: false, autoRefreshToken: false } },
+  );
+}
+async function saveGuest(account: Account) {
+  // Session cookie: closing the browser ends the visit.
+  (await cookies()).set(GUEST_COOKIE, encodeGuest(account, process.env.SUPABASE_SERVICE_ROLE_KEY!), {
+    httpOnly: true,
+    sameSite: "lax",
+    path: "/",
+    secure: process.env.NODE_ENV === "production",
+  });
+}
+export async function guestLogin() {
+  serviceClient(); // fails with a clear message when the key is missing
+  await saveGuest(newGuest(randomUUID()));
+}
+async function readGuest() {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  return secret ? decodeGuest((await cookies()).get(GUEST_COOKIE)?.value, secret) : null;
+}
+async function guestSnapshot(account: Account): Promise<Snapshot> {
+  // Guests have no DB role that can read the catalog, so the server reads it for them.
+  const client = serviceClient();
+  const [{ data, error }, { data: status }] = await Promise.all([
+    client.from("offerings").select("data"),
+    client.from("aggregation_status").select("last_success").eq("id", 1).maybeSingle(),
+  ]);
+  if (error) throw new AppError("강좌를 불러오지 못했습니다.", 503);
+  return {
+    account: publicAccount(account),
+    courses: data.map((row) => row.data as Course),
+    mode: "guest",
+    updatedAt: status?.last_success ?? new Date(0).toISOString(),
+  };
+}
+// Same content as the get_report RPC, which needs a signed-in user. Never select user_id here.
+async function guestReport(id: string): Promise<{ stats?: PublicStats; reviews: Review[] }> {
+  const client = serviceClient();
+  const columns =
+    "id, courseId:course_id, rating, grade, assignment, team, exams, attendance, text, hidden, createdAt:created_at";
+  const [stats, reviews, seeded] = await Promise.all([
+    client
+      .from("public_stats")
+      .select("courseId:course_id, ranks, sampleSize:sample_size, updatedAt:updated_at")
+      .eq("course_id", id)
+      .maybeSingle(),
+    client.from("reviews").select(columns).eq("course_id", id).eq("hidden", false),
+    client.from("admin_seed_reviews").select(columns).eq("course_id", id).eq("hidden", false),
+  ]);
+  if (stats.error || reviews.error || seeded.error)
+    throw new AppError("리포트를 조회하지 못했습니다.", 503);
+  return {
+    stats: (stats.data as PublicStats | null) ?? undefined,
+    reviews: ([...reviews.data, ...seeded.data] as Review[]).sort((a, b) =>
+      b.createdAt.localeCompare(a.createdAt),
+    ),
+  };
+}
 export async function getSnapshot(request: Request): Promise<Snapshot> {
   if (!configured()) {
     const id = await demoId(request);
@@ -152,8 +217,11 @@ export async function getSnapshot(request: Request): Promise<Snapshot> {
   const {
     data: { user },
   } = await client.auth.getUser();
+  const guest = await readGuest();
+  if (!user?.email_confirmed_at && guest) return guestSnapshot(guest);
   if (!user?.email_confirmed_at)
     throw new AppError("학교 이메일 인증 후 로그인해 주세요.", 401);
+  if (guest) (await cookies()).delete(GUEST_COOKIE); // logged in: the visit is over
   const [{ data, error }, { data: rows, error: catalogError }] =
     await Promise.all([
       client.rpc("get_account"),
@@ -193,6 +261,13 @@ export async function change(
       } else mutate(a, action, requestId);
     });
   } else {
+    const state = (await readGuest()) && (await getSnapshot(request));
+    if (state && state.mode === "guest") {
+      const account = { ...state.account, receipts: {} };
+      mutateGuest(account, action, requestId, state.courses);
+      await saveGuest(account);
+      return { ...state, account: publicAccount(account) };
+    }
     const client = await supabase();
     const { error } = await client.rpc("mutate_account", {
       p_action: action,
@@ -221,14 +296,7 @@ export async function getStats(request: Request): Promise<PublicStats[]> {
       return db.stats;
     });
   }
-  if (!process.env.SUPABASE_SERVICE_ROLE_KEY)
-    throw new AppError("서버용 Supabase 키를 설정해 주세요.", 503);
-  const client = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY,
-    { auth: { persistSession: false, autoRefreshToken: false } },
-  );
-  const { data, error } = await client.rpc("recommendation_stats");
+  const { data, error } = await serviceClient().rpc("recommendation_stats");
   if (error) throw new AppError("추천 통계를 조회하지 못했습니다.", 503);
   return data ?? [];
 }
@@ -240,7 +308,7 @@ export async function getReport(request: Request, id: string): Promise<Report> {
     throw new AppError("현재 지망한 과목의 리포트만 볼 수 있어요.", 403);
   const course = state.courses.find((c) => c.id === id);
   if (!course) throw new AppError("강좌를 찾을 수 없습니다.", 404);
-  let stats: PublicStats;
+  let stats: PublicStats | undefined;
   let reviews: Review[];
   if (state.mode === "demo") {
     ({ stats, reviews } = await demoTransaction((db) => ({
@@ -249,6 +317,8 @@ export async function getReport(request: Request, id: string): Promise<Report> {
         a.reviews.filter((r) => r.courseId === id && !r.hidden),
       ),
     })));
+  } else if (state.mode === "guest") {
+    ({ stats, reviews } = await guestReport(id));
   } else {
     const client = await supabase();
     const { data, error } = await client.rpc("get_report", { p_course: id });
@@ -260,7 +330,7 @@ export async function getReport(request: Request, id: string): Promise<Report> {
     ? reviews.reduce((n, r) => n + r.rating, 0) / reviews.length
     : null;
   if (stats && stats.ranks[0] < 5) stats = { ...stats, ranks: [0, 0, 0] };
-  const summary = await getOrCreateReviewSummary(id, reviews, state.mode);
+  const summary = await getOrCreateReviewSummary(id, reviews, state.mode === "demo" ? "demo" : "supabase");
   return {
     course,
     stats: stats ?? {

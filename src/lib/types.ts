@@ -84,7 +84,7 @@ export type PublicStats = {
 export type Snapshot = {
   account: Omit<Account, "receipts">;
   courses: Course[];
-  mode: "demo" | "supabase";
+  mode: "demo" | "supabase" | "guest";
   updatedAt: string;
 };
 export type Plan = {
