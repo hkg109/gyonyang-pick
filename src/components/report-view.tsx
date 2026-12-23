@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { sectionLabel } from "@/lib/catalog";
 import type { Report } from "@/lib/types";
 import { date } from "./shared";
@@ -26,6 +27,7 @@ export default function ReportView({
   onReport: (id: string) => Promise<void>;
 }) {
   const { course, stats, reviews } = report;
+  const [allReviews, setAllReviews] = useState(false);
   // `summary` comes from the backend from the AI summary API (docs/admin-api.md 4.1).
   const summary = (report as Report & { summary?: AiSummary | null }).summary;
   const sufficient = stats.ranks[0] >= 5 && course.capacity > 0;
@@ -85,13 +87,19 @@ export default function ReportView({
           입력을 반영해요.
         </p>
       )}
-      <div className="summary">
-        <strong>한 줄 요약</strong>
-        <span className="chip outline">경쟁 {sufficient ? level : "표본 부족"}</span>
-        <span className="chip outline">평가 {rating ? `${rating} / 5` : "없음"}</span>
-        {grades.length > 0 && <span className="chip outline">A 이상 {Math.round(grades[0])}%</span>}
-        <span className="chip outline">팀플 {facts[1][1]}</span>
-      </div>
+      <dl className="summary" aria-label="한 줄 요약">
+        {[
+          ["경쟁", sufficient ? level : "표본 부족"],
+          ["만족도", rating ? `${rating} / 5` : "없음"],
+          ["A 이상", grades.length ? `${Math.round(grades[0])}%` : "없음"],
+          ["팀플", facts[1][1]],
+        ].map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+          </div>
+        ))}
+      </dl>
 
       <section className="card stack">
         <div className="cardHead">
@@ -138,52 +146,20 @@ export default function ReportView({
         </p>
       </section>
 
-      <section className="card stack">
-        <div className="cardHead">
-          <h3>강의평 · 별점</h3>
-          <span className="muted small">출처: 교냥픽 이용자 강의평 {reviews.length}건</span>
-        </div>
-        <p className="bigScore">
-          <strong>{rating ?? "—"}</strong>
-          <span>/ 5 {fromReviews ? "만족도 평균" : course.example ? "시연용 예시 평가" : "아직 강의평이 없어요"}</span>
-        </p>
-        {summary && (
-          <div className="aiBox">
-            <strong>AI 강의평 요약</strong>
-            <p>{summary.text}</p>
-            <span className="muted small">
-              강의평 {summary.reviewCount}건을 AI가 요약했어요 · {date(summary.updatedAt)} · 원문과 다를 수 있으니
-              아래 강의평도 확인해 주세요.
-            </span>
-          </div>
-        )}
-        {reviews.length ? (
-          <ul className="plainList">
-            {reviews.map((r) => (
-              <li className="listRow" key={r.id}>
-                <span>
-                  “{r.text}” <span className="muted">· 만족도 {r.rating}/5</span>
-                </span>
-                <button
-                  type="button"
-                  className="btn outline small"
-                  disabled={busy}
-                  onClick={() => void onReport(r.id)}
-                >
-                  신고
-                </button>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="muted">아직 작성된 강의평이 없어요.</p>
-        )}
-      </section>
+      {summary && (
+        <section className="card stack">
+          <h3>AI 강의평 요약</h3>
+          <p>{summary.text}</p>
+          <span className="muted small">
+            강의평 {summary.reviewCount}건을 AI가 요약했어요 · {date(summary.updatedAt)} · 원문과 다를 수 있어요.
+          </span>
+        </section>
+      )}
 
       <section className="card stack">
         <div className="cardHead">
           <h3>성적 비율</h3>
-          <span className="muted small">한 줄이 100% · 등급 순서와 색은 고정</span>
+          <span className="muted small">한 줄이 100%</span>
         </div>
         <div className="gradeRows">
           {gradeRows.map((row) => (
@@ -233,9 +209,43 @@ export default function ReportView({
       </section>
 
       <section className="card stack">
-        <h3>담당 교수 과거 데이터</h3>
-        <p className="muted">데이터 없음 · 이전 학기 강의평이 쌓이면 제공할 예정이에요.</p>
+        <div className="cardHead">
+          <h3>강의평</h3>
+          <span className="muted small">교냥픽 이용자 {reviews.length}건</span>
+        </div>
+        <p className="bigScore">
+          <strong>{rating ?? "—"}</strong>
+          <span>/ 5 {fromReviews ? "만족도 평균" : course.example ? "시연용 예시 평가" : "아직 강의평이 없어요"}</span>
+        </p>
+        {reviews.length ? (
+          <ul className="plainList">
+            {(allReviews ? reviews : reviews.slice(0, 3)).map((r) => (
+              <li className="listRow" key={r.id}>
+                <div>
+                  <span>{r.text}</span>
+                  <span className="muted small">만족도 {r.rating} / 5</span>
+                </div>
+                <button
+                  type="button"
+                  className="linkButton muted small"
+                  disabled={busy}
+                  onClick={() => void onReport(r.id)}
+                >
+                  신고
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="muted">아직 작성된 강의평이 없어요.</p>
+        )}
+        {!allReviews && reviews.length > 3 && (
+          <button type="button" className="btn outline full" onClick={() => setAllReviews(true)}>
+            강의평 {reviews.length - 3}개 더 보기
+          </button>
+        )}
       </section>
+
       <p className="muted small center">이 과목이 지망에 있는 동안은 추가 젤리 없이 다시 볼 수 있어요.</p>
     </div>
   );

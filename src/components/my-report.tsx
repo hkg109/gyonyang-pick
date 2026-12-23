@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { courseMeta, formatMeetings } from "@/lib/catalog";
 import type { Course, Mutation, Snapshot } from "@/lib/types";
-import { Empty, Paw, date } from "./shared";
+import { Empty, Icon, date } from "./shared";
 
 // Calls the AI only on request (it costs money); the answer is tied to the candidates it was asked about.
 function AdviceBox({ draft }: { draft: (string | null)[] }) {
@@ -52,7 +52,7 @@ function AdviceBox({ draft }: { draft: (string | null)[] }) {
 }
 
 // "지망에 담기" opens a small menu to choose the rank (design reference p.2).
-function PickMenu({ course, rank, onPick }: { course: Course; rank: number; onPick: (i: number) => void }) {
+function PickMenu({ course, onPick }: { course: Course; onPick: (i: number) => void }) {
   const [open, setOpen] = useState(false);
   return (
     <div
@@ -64,13 +64,13 @@ function PickMenu({ course, rank, onPick }: { course: Course; rank: number; onPi
     >
       <button
         type="button"
-        className={`btn small ${rank >= 0 ? "outline" : "primary"}`}
+        className="btn small soft"
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`${course.name} 지망에 담기`}
         onClick={() => setOpen(!open)}
       >
-        {rank >= 0 ? `${rank + 1}지망에 담김` : "지망에 담기"}
+        지망에 담기
       </button>
       {open && (
         <div className="rowMenuList below" role="menu">
@@ -85,7 +85,7 @@ function PickMenu({ course, rank, onPick }: { course: Course; rank: number; onPi
                 onPick(i);
               }}
             >
-              {i + 1}지망{rank === i ? " ✓" : ""}
+              {i + 1}지망
             </button>
           ))}
         </div>
@@ -114,6 +114,7 @@ export default function MyReportPage({
   act: (action: Mutation, message?: string) => Promise<Snapshot | null>;
 }) {
   const account = state.account;
+  const waiting = account.favorites.filter((id) => !draft.includes(id));
   const [editing, setEditing] = useState(false);
   const firstSave = !account.saved;
   // Same courses in a new order are free (server rule); only a change of courses costs a jelly.
@@ -139,27 +140,26 @@ export default function MyReportPage({
       <div className="card titleCard">
         <div>
           <h1>내 리포트</h1>
-          <p>즐겨찾기한 교양으로 1·2·3지망을 정하고, 등록한 과목의 리포트를 확인하세요.</p>
+          <p>모의 경쟁률 {date(state.updatedAt)} 갱신</p>
         </div>
-        <span className="muted small">모의 경쟁률 갱신 · {date(state.updatedAt)}</span>
       </div>
 
       <section className="card stack" aria-labelledby="slots">
         <div className="cardHead">
-          <h2 id="slots">내 지망</h2>
-          <div className="headActions">
-            <span className="tag soft">{firstSave ? "첫 저장 무료" : "과목 변경 시 젤리 1개 · 순서만 바꾸면 무료"}</span>
-            <button
-              type="button"
-              className="btn outline small"
-              aria-pressed={editing}
-              onClick={() => setEditing(!editing)}
-            >
-              {editing ? "완료" : "편집"}
-            </button>
+          <div>
+            <h2 id="slots">내 지망</h2>
+            <p className="muted small">{firstSave ? "첫 저장은 무료예요" : "과목을 바꾸면 젤리 1개, 순서만 바꾸면 무료예요"}</p>
           </div>
+          <button
+            type="button"
+            className="btn outline small"
+            aria-pressed={editing}
+            onClick={() => setEditing(!editing)}
+          >
+            {editing ? "완료" : "편집"}
+          </button>
         </div>
-        <ul className="plainList wishList">
+        <ul className="plainList">
           {draft.map((id, i) => {
             const c = byId(id);
             const savedHere = account.saved && account.ranks[i] === id;
@@ -169,7 +169,7 @@ export default function MyReportPage({
             };
             return (
               <li className="wishRow" key={i}>
-                <span className={`rankPill r${i}`}>{i + 1}지망</span>
+                <span className="rankNumber" aria-label={`${i + 1}지망`}>{i + 1}</span>
                 <div className="wishBody">
                   {c ? (
                     <>
@@ -179,7 +179,7 @@ export default function MyReportPage({
                       </span>
                     </>
                   ) : (
-                    <span className="muted">비어 있어요 · 아래 즐겨찾기에서 지망에 담아 주세요</span>
+                    <span className="muted">아래 즐겨찾기에서 담아 주세요</span>
                   )}
                 </div>
                 <div className="wishAction">
@@ -216,7 +216,7 @@ export default function MyReportPage({
                   ) : c && savedHere ? (
                     <button
                       type="button"
-                      className={`btn small ${account.unlocked.includes(c.id) ? "outline" : "primary"}`}
+                      className={`btn small ${account.unlocked.includes(c.id) ? "outline" : "soft"}`}
                       disabled={busy}
                       onClick={() => void openReport(c)}
                     >
@@ -259,37 +259,36 @@ export default function MyReportPage({
               {busy ? "저장 중…" : free ? "무료로 저장" : "지망 저장 · 젤리 1개"}
             </button>
           ) : (
-            <span className="savedBadge">저장됨</span>
+            <span className="savedBadge"><Icon name="check" />저장됨</span>
           )}
         </div>
       </section>
 
       <section className="card stack" aria-labelledby="favs">
         <div className="cardHead">
-          <h2 id="favs">즐겨찾기한 교양 ({account.favorites.length})</h2>
+          <h2 id="favs">즐겨찾기 {waiting.length}</h2>
           <Link className="textLink" href="/explore">
-            교양탐색에서 더 찾기 →
+            더 찾기
           </Link>
         </div>
         {!account.favorites.length ? (
           <Empty title="아직 찜한 교양이 없어요">
             교양탐색에서 마음에 드는 과목의 발자국을 눌러 주세요.
           </Empty>
+        ) : !waiting.length ? (
+          <p className="muted">즐겨찾기한 교양을 모두 지망에 담았어요.</p>
         ) : (
           <ul className="plainList">
-            {account.favorites.map((id) => {
+            {waiting.map((id) => {
               const c = byId(id);
               if (!c) return null;
               return (
                 <li className="listRow" key={id}>
                   <div>
-                    <strong className="withIcon">
-                      <Paw size={18} color="var(--accent)" />
-                      {c.name}
-                    </strong>
+                    <strong>{c.name}</strong>
                     <span className="muted small">{courseMeta(c)}</span>
                   </div>
-                  <PickMenu course={c} rank={draft.indexOf(id)} onPick={(i) => setRank(i, id)} />
+                  <PickMenu course={c} onPick={(i) => setRank(i, id)} />
                 </li>
               );
             })}
