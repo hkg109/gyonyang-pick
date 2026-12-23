@@ -38,7 +38,9 @@ export default function App() {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [terms, setTerms] = useState<string | null>(null);
   useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "instant" });
+    const anchor = document.getElementById(window.location.hash.slice(1));
+    if (anchor) anchor.scrollIntoView({ behavior: "instant" });
+    else window.scrollTo({ top: 0, behavior: "instant" });
   }, [path]);
   const pending = useRef(false);
   // The opening button is disabled while busy, so remember it before the modal mounts.
@@ -153,7 +155,7 @@ export default function App() {
         본문으로 건너뛰기
       </a>
       {ready && !isAuth && (
-        <header className={`header ${isHome ? "clear" : ""}`}>
+        <header className="header">
           <div className="headerInner">
             <Link href="/home" className="brand">
               <Paw size={22} />
@@ -167,22 +169,23 @@ export default function App() {
                   className={path.startsWith(href) ? "on" : ""}
                   aria-current={path.startsWith(href) ? "page" : undefined}
                 >
-                  {icon ? <Icon name={icon} size={16} /> : <Paw size={16} />}
+                  {icon ? <Icon name={icon} size={20} /> : <Paw size={20} />}
                   {label}
                 </Link>
               ))}
             </nav>
             <div className="headerActions">
               <Link href="/jelly" className="walletPill">
-                <Paw size={16} />
-                보유 젤리 {account!.balance}개
+                젤리 {account!.balance}개
               </Link>
               <button
                 type="button"
                 className="avatar"
                 aria-label="내 정보"
                 onClick={() => setProfileOpen(true)}
-              />
+              >
+                <Icon name="user" size={20} />
+              </button>
             </div>
           </div>
         </header>
@@ -194,7 +197,7 @@ export default function App() {
       )}
       {state?.mode === "guest" && !isAuth && !isHome && (
         <div className="demoStrip">
-          로그인 없이 둘러보는 중이에요. 지망은 경쟁률에 반영되지 않고, 표본 제출과 강의평은 로그인 후 쓸 수 있어요.{" "}
+          둘러보는 중 · 지망은 경쟁률에 반영되지 않고, 표본과 강의평은 로그인 후 쓸 수 있어요.{" "}
           <Link className="textLink" href="/login">
             로그인
           </Link>
@@ -229,7 +232,7 @@ export default function App() {
           ) : (
             <main
               id="content"
-              className={`page ${path === "/reviews" ? "narrow" : ""}`}
+              className={`page ${path === "/admin" ? "wide" : ""}`}
             >
               {path === "/explore" && (
                 <ExploreConditions
@@ -277,7 +280,6 @@ export default function App() {
                 <JellyPage
                   account={account!}
                   busy={busy}
-                  mode={mode}
                   onHistory={() => setHistoryOpen(true)}
                   onSample={() => setSampleOpen(true)}
                 />
