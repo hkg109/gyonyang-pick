@@ -1,13 +1,13 @@
 @import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css");
 
-/* Grey page, white borderless surfaces. Sections are separated by background and space, not lines.
-   Solid brand colour is for the one main action of a screen; everything else uses .soft or grey.
+/* Pale brand-tinted page, white borderless surfaces. Sections are separated by background and space, not lines.
+   Solid brand colour is for the one main action of a screen; everything else uses .soft or the page tint.
    Type sizes: 28 / 20 / 16 / 14 (13 only for tags and tab labels); the home headlines are larger. */
 :root {
-  --bg: #f2f4f6;
+  --bg: #f4f6ff;
   --surface: #ffffff;
-  --ink: #191f28;
-  --navy: #333d4b;
+  --ink: #24324a;
+  --navy: #1d3765;
   --accent: #1a53ff;
   --brand: #1a53ff;
   --brand-on: #ffffff;
@@ -19,9 +19,9 @@
   --accent-soft: #edf3ff;
   --accent-mid: #a9c1ff;
   --accent-pale: #dce7ff;
-  --line: #e5e8eb;
-  --line-strong: #d1d6db;
-  --muted: #5b6675;
+  --line: #e0e6f1;
+  --line-strong: #cbd4e4;
+  --muted: #586680;
   --danger: #c2453d;
   --radius: 24px;
   --radius-s: 12px;
@@ -59,6 +59,7 @@ dd {
 h1,
 h2,
 h3 {
+  text-wrap: balance;
   line-height: 1.4;
   letter-spacing: -0.02em;
 }
@@ -524,8 +525,7 @@ button.tab:hover {
   margin-top: 4px;
   color: var(--muted);
 }
-.stepLabel,
-.eyebrow {
+.stepLabel {
   color: var(--accent);
   font-size: 16px;
   font-weight: 700;
@@ -841,7 +841,7 @@ button.tab:hover {
   align-self: center;
 }
 
-/* home: alternating full-width bands */
+/* home: pale blue, white, navy, pale blue */
 .homeBand {
   position: relative;
   display: flex;
@@ -850,17 +850,28 @@ button.tab:hover {
   min-height: 100svh;
   padding: 112px 24px 96px;
   background: var(--surface);
+  overflow: hidden;
   scroll-snap-align: start;
 }
-.homeBand:nth-of-type(even) {
-  background: var(--bg);
+.homeBand.hero {
+  background: linear-gradient(160deg, var(--surface) 8%, var(--accent-soft) 48%, var(--accent-pale));
+}
+.homeBand.jellyBand {
+  background: var(--accent-soft);
+}
+.homeBand.ratioBand {
+  background: var(--navy);
+  color: #fff;
+}
+.homeRoot .footer {
+  background: var(--surface);
 }
 .bandInner {
   width: 100%;
   max-width: 1080px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   align-items: center;
   gap: 64px;
 }
@@ -871,7 +882,7 @@ button.tab:hover {
   gap: 16px;
 }
 .bandCopy h1 {
-  font-size: clamp(38px, 5.6vw, 68px);
+  font-size: clamp(38px, 5.4vw, 68px);
   font-weight: 800;
   line-height: 1.25;
   letter-spacing: -0.03em;
@@ -889,43 +900,10 @@ button.tab:hover {
 .bandCopy .btn {
   margin-top: 16px;
 }
-.sampleCard {
-  padding: 24px 32px;
-  border-radius: var(--radius);
-  background: var(--surface);
-}
-.sampleCard strong {
-  font-size: 18px;
-}
-.homeBand:nth-of-type(odd) .sampleCard {
-  background: var(--bg);
-}
-.homeBand:nth-of-type(even) .btn.soft {
-  background: var(--surface);
-}
-.homeBand:nth-of-type(even) .btn.soft:hover {
-  background: var(--accent-soft);
-}
-.homeBand:nth-of-type(odd) .progress {
-  background: var(--line-strong);
-}
-.sampleCard .listRow {
-  padding: 14px 0;
-}
-.sampleRatio {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 40px;
-}
-.sampleRatio strong {
-  font-size: 64px;
-  font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
-}
-.sampleRatio .progress {
-  height: 12px;
+.homeBand figure,
+.jellyCards {
+  margin: 0;
+  padding: 0;
 }
 .nextHint {
   position: absolute;
@@ -934,22 +912,63 @@ button.tab:hover {
   transform: translateX(-50%);
   padding: 15px 11px;
   line-height: 0;
-  color: var(--muted);
-}
-.nextHint:hover {
-  color: var(--ink);
+  color: var(--accent);
 }
 
-/* home: timetable preview */
-.timetableWrap {
+/* hero: the paw mark, large, with the product laid on top of it */
+.heroVisual {
   position: relative;
-  justify-self: end;
-  width: min(400px, 100%);
+  justify-self: center;
+  width: min(360px, 100%);
+}
+.heroVisual > svg {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  color: var(--surface);
+  opacity: 0.75;
+  transform: translate(-50%, -50%) rotate(12deg);
 }
 .timetableCard {
+  position: relative;
   padding: 28px;
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--surface);
+  box-shadow: 0 24px 60px rgba(var(--brand-rgb), 0.16);
+}
+.floatCard {
+  position: absolute;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 16px 40px rgba(var(--brand-rgb), 0.2);
+}
+.floatRatio {
+  left: -76px;
+  bottom: -44px;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 24px;
+  background: var(--navy);
+  color: #fff;
+}
+.floatRatio span {
+  font-size: 14px;
+}
+.floatRatio strong {
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.floatTag {
+  right: -36px;
+  top: -24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px;
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
 }
 .timetableHead {
   display: flex;
@@ -1020,6 +1039,7 @@ button.tab:hover {
 }
 .ttLegend {
   display: flex;
+  justify-content: flex-end;
   align-items: center;
   gap: 6px;
   margin-top: 16px;
@@ -1040,14 +1060,157 @@ button.tab:hover {
   margin-left: 8px;
   background: var(--brand);
 }
-.mascot {
-  position: absolute;
-  left: -84px;
-  bottom: -20px;
-  width: 124px;
-  height: 124px;
-  /* drawn facing left; mirrored so the gaze and raised paw point into the timetable */
-  transform: scaleX(-1);
+/* the matched course drops into the empty slot, then the two results follow */
+@media (prefers-reduced-motion: no-preference) {
+  .ttPick,
+  .floatCard {
+    animation: rise 0.6s 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+  }
+  .floatTag {
+    animation-delay: 0.6s;
+  }
+  .floatRatio {
+    animation-delay: 0.8s;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+/* recommendation: stepped cards */
+.bandInner.flip {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+.bandInner.flip .bandCopy {
+  order: 1;
+}
+.courseStack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.stackCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 88%;
+  padding: 24px;
+  border-radius: 20px;
+  background: var(--accent-soft);
+}
+.stackCard:nth-child(2) {
+  margin-left: 12%;
+  background: var(--brand);
+  color: var(--brand-on);
+}
+.stackCard:nth-child(3) {
+  margin-left: 4%;
+}
+.stackCard > div {
+  display: flex;
+  flex-direction: column;
+}
+.stackCard strong {
+  font-size: 20px;
+}
+.stackCard div span {
+  font-size: 14px;
+}
+.stackCard .tag {
+  background: var(--surface);
+}
+
+/* competition: one tall comparison on navy */
+.bandInner.single {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  gap: 40px;
+}
+.single .bandCopy {
+  align-items: center;
+  text-align: center;
+}
+.ratioBand p,
+.ratioBand figcaption {
+  color: rgba(255, 255, 255, 0.78);
+}
+.ratioChart {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0 24px;
+  width: min(600px, 100%);
+}
+.ratioChart > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: clamp(240px, 36vh, 320px);
+}
+.ratioChart strong {
+  font-size: clamp(24px, 3vw, 36px);
+  font-weight: 800;
+}
+.ratioChart i {
+  flex: 0 0 auto;
+  width: 100%;
+  margin: 6px 0 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.ratioChart > div:nth-child(2) i {
+  background: var(--accent-mid);
+}
+.ratioChart > div:nth-child(3) i {
+  background: #fff;
+}
+.ratioChart figcaption {
+  grid-column: 1 / -1;
+  margin-top: 20px;
+  font-size: 14px;
+  text-align: center;
+}
+.ratioBand .btn {
+  background: #fff;
+  color: var(--navy);
+}
+.ratioBand .btn:hover {
+  background: var(--accent-pale);
+}
+
+/* jelly: two rewards */
+.jellyCards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  list-style: none;
+}
+.jellyCards li {
+  display: flex;
+  flex-direction: column;
+  padding: 32px 24px;
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.jellyCards li:nth-child(2) {
+  transform: translateY(32px);
+}
+.jellyCards svg {
+  color: var(--accent);
+}
+.jellyCards b {
+  margin: 20px 0 8px;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.jellyCards span {
+  color: var(--muted);
+  font-size: 14px;
 }
 
 /* Home: one screen per section; a small wheel, drag or arrow key moves to the next one. */
@@ -1800,19 +1963,17 @@ code {
   .adminLayout {
     grid-template-columns: 1fr;
   }
-  .bandInner {
+  .bandInner,
+  .bandInner.flip {
     grid-template-columns: 1fr;
+    gap: 72px;
+  }
+  .bandInner.flip .bandCopy {
+    order: 0;
+  }
+  .bandInner.flip,
+  .jellyBand .bandInner {
     gap: 40px;
-  }
-  .timetableWrap {
-    justify-self: start;
-    margin-left: 40px;
-    width: min(400px, calc(100% - 40px));
-  }
-  .mascot {
-    left: -52px;
-    width: 88px;
-    height: 88px;
   }
 }
 @media (max-width: 640px) {
@@ -1897,11 +2058,33 @@ code {
   .nextHint {
     display: none;
   }
-  .sampleCard {
-    padding: 16px 20px;
+  .homeBand.jellyBand {
+    padding-bottom: 104px;
   }
-  .sampleRatio {
-    padding: 28px 24px;
+  .heroVisual {
+    width: min(300px, 82%);
+  }
+  .floatRatio {
+    left: -40px;
+    padding: 14px 18px;
+  }
+  .floatTag {
+    right: -28px;
+  }
+  .stackCard {
+    padding: 18px;
+  }
+  .stackCard strong {
+    font-size: 18px;
+  }
+  .ratioChart {
+    gap: 0 12px;
+  }
+  .jellyCards {
+    gap: 12px;
+  }
+  .jellyCards li {
+    padding: 24px 18px;
   }
   .competition,
   .formGrid,

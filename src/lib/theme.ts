@@ -38,6 +38,7 @@ export function themeVariables(value: string): Record<`--${string}`, string> {
     "--accent-soft": soft,
     "--accent-pale": mix(color, 255, 0.85),
     "--accent-mid": mix(color, 255, 0.62),
+    "--bg": mix(color, 255, 0.95),
   };
 }
 
