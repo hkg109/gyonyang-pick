@@ -4,12 +4,12 @@ import { Fragment, useRef, useState } from "react";
 import Link from "next/link";
 import { DEFAULT_FILTERS, SEMESTER, formatMeetings } from "@/lib/catalog";
 import type { Course, Filters, Plan, Snapshot } from "@/lib/types";
-import { Choice, Empty, Icon, Lock, Modal, Paw } from "./shared";
+import { Empty, Icon, Lock, Modal, Paw } from "./shared";
 
 const DAYS = "월화수목금";
 const HOURS = Array.from({ length: 13 }, (_, i) => i + 9);
 const KINDS = ["대면", "SMART", "e-러닝"] as const;
-const KIND_ICONS = { "대면": "book", SMART: "monitor", "e-러닝": "play" } as const;
+const KIND_HINTS = { "대면": "캠퍼스에서 들어요", SMART: "온라인과 대면을 섞어 들어요", "e-러닝": "온라인으로 들어요" } as const;
 
 export function ExploreConditions({
   filters,
@@ -47,29 +47,22 @@ export function ExploreConditions({
     const kept = d.base.filter((k) => !box.has(k));
     setFilters({ ...filters, available: d.fill ? [...kept, ...box] : kept });
   }
-  return (
-    <>
-      <div className="card titleCard">
-        <div>
-          <span className="stepLabel">STEP 1 / 2 · 조건 고르기</span>
-          <h1>교양탐색</h1>
-          <p>조건을 고르면 시간이 겹치지 않는 교양 추천안을 만들어 드려요.</p>
-        </div>
-        <Link className="btn outline" href="/reviews">
-          이미 들은 교양이 있나요? 강의평 입력하고 무료 젤리 받기 →
-        </Link>
-      </div>
-      <CourseSearch {...search} />
-      <div className="exploreLayout">
-        <section className="card timeCard" aria-labelledby="tt">
-          <div className="cardHead">
-            <h2 id="tt">수업 가능 시간</h2>
-            <span className="muted">{filters.available.length}칸 선택</span>
-          </div>
-          <p className="muted narrowText">
-            수업을 들을 수 있는 시간을 누르거나 드래그해서 한 번에 칠하세요. 칠한 칸에서
-            시작하면 지워져요. 칠하지 않은 시간에는 과목을 넣지 않아요.
-          </p>
+  const [mode, setMode] = useState<"recommend" | "search">("recommend");
+  const [step, setStep] = useState(0);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const go = (n: number) => {
+    setStep(n);
+    // The question replaces the old one, so move focus (and screen readers) to it.
+    requestAnimationFrame(() => heading.current?.focus());
+  };
+  const creditsOk = filters.min >= 1 && filters.max <= 20 && filters.min <= filters.max;
+  const steps = [
+    {
+      title: "언제 수업을 들을 수 있어요?",
+      hint: "되는 시간을 누르거나 드래그해 칠해 주세요. 칠한 칸에서 시작하면 지워져요.",
+      ok: filters.available.length > 0,
+      body: (
+        <div className="timeStep">
           <div
             className="timeGrid"
             onPointerDown={(e) => {
@@ -114,11 +107,11 @@ export function ExploreConditions({
           <div className="legend">
             <span>
               <i className="on" />
-              수업 가능
+              가능
             </span>
             <span>
               <i />
-              수업 불가
+              불가
             </span>
             <button
               type="button"
@@ -137,175 +130,227 @@ export function ExploreConditions({
               전체 해제
             </button>
           </div>
-        </section>
-        <aside className="card filterCard" aria-label="추천 조건">
-          <div className="filterHeading">
-            <span className="filterHeadingIcon"><Icon name="sliders" size={22} /></span>
-            <div>
-              <h2>내 추천 조건</h2>
-              <p>나에게 맞는 수업 스타일을 골라보세요.</p>
-            </div>
-          </div>
-          <section className="filterSection">
-            <div className="filterSectionHeading">
-              <h3><Icon name="graduation" size={19} />들을 교양 학점</h3>
-              <span className="tag soft">최대 20학점</span>
-            </div>
-            <div className="creditRange">
-              <label className="creditField" htmlFor="cmin">
-                <span>최소 학점</span>
-                <span className="creditInput">
-              <input
-                id="cmin"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={20}
-                value={filters.min || ""}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  if (raw === "") return setFilters({ ...filters, min: 0 });
-                  const n = Math.min(20, Math.max(0, Math.trunc(Number(raw))));
-                  setFilters({ ...filters, min: Number.isNaN(n) ? 0 : n });
-                }}
-                onBlur={() => {
-                  const min = Math.min(20, Math.max(1, filters.min || 1));
-                  const max = Math.min(20, Math.max(min, filters.max || min));
-                  setFilters({ ...filters, min, max });
-                }}
-                aria-label="최소 학점 (1~20)"
-              />
-                  <span aria-hidden="true">학점</span>
-                </span>
-              </label>
-              <span className="creditSeparator" aria-hidden="true">~</span>
-              <label className="creditField" htmlFor="cmax">
-                <span>최대 학점</span>
-                <span className="creditInput">
-              <input
-                id="cmax"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={20}
-                value={filters.max || ""}
-                onChange={(e) => {
-                  const raw = e.target.value;
-                  if (raw === "") return setFilters({ ...filters, max: 0 });
-                  const n = Math.min(20, Math.max(0, Math.trunc(Number(raw))));
-                  setFilters({ ...filters, max: Number.isNaN(n) ? 0 : n });
-                }}
-                onBlur={() => {
-                  const max = Math.min(20, Math.max(1, filters.max || 1));
-                  const min = Math.min(max, Math.max(1, filters.min || 1));
-                  setFilters({ ...filters, min, max });
-                }}
-                aria-label="최대 학점 (1~20)"
-              />
-                  <span aria-hidden="true">학점</span>
-                </span>
-              </label>
-            </div>
-          </section>
-          <fieldset className="filterSection">
-            <legend className="filterSectionHeading">
-              <span><Icon name="book" size={18} />강좌 유형</span>
-              <span className="filterHint">복수 선택 가능</span>
-            </legend>
-            <div className="courseTypeOptions">
-              {KINDS.map((kind) => {
-                const on = filters.kinds.includes(kind);
-                return (
-                  <label className={`courseTypeOption ${on ? "on" : ""}`} key={kind}>
-                    <input
-                      className="srOnly"
-                      type="checkbox"
-                      aria-label={kind}
-                      checked={on}
-                      onChange={() =>
-                        setFilters({
-                          ...filters,
-                          kinds: on
-                            ? filters.kinds.filter((k) => k !== kind)
-                            : [...filters.kinds, kind],
-                        })
-                      }
-                    />
-                    <Icon name={KIND_ICONS[kind]} size={23} />
-                    <strong>{kind}</strong>
-                    <span>{kind === "대면" ? "캠퍼스 수업" : kind === "SMART" ? "온·오프라인" : "온라인 강의"}</span>
-                    <span className="courseTypeCheck" aria-hidden="true"><Icon name="check" size={12} /></span>
-                  </label>
-                );
-              })}
-            </div>
-          </fieldset>
-          <fieldset className="filterSection preferenceSection">
-            <legend className="filterSectionHeading"><span><Icon name="sliders" size={18} />선호 조건</span></legend>
-            <div className="preferenceRow">
-            <span className="preferenceLabel"><Icon name="clipboard" size={18} />과제 부담</span>
-            <Choice
-              values={[
-                [0, "적게"],
-                [1, "보통"],
-                [3, "상관없음"],
-              ]}
-              value={filters.assignment}
-              onChange={(n) => setFilters({ ...filters, assignment: Number(n) })}
-            />
-            </div>
-            <div className="preferenceRow">
-            <span className="preferenceLabel"><Icon name="user" size={18} />팀플</span>
-            <Choice
-              values={[
-                [0, "없는 수업"],
-                [3, "상관없음"],
-              ]}
-              value={filters.team}
-              onChange={(n) => setFilters({ ...filters, team: Number(n) })}
-            />
-            </div>
-            <div className="preferenceRow">
-            <span className="preferenceLabel"><Icon name="clock" size={18} />선호 시간대</span>
-            <Choice
-              values={[
-                ["am", "오전"],
-                ["pm", "오후"],
-                ["any", "상관없음"],
-              ]}
-              value={filters.time}
-              onChange={(n) => setFilters({ ...filters, time: n as Filters["time"] })}
-            />
-            </div>
-          </fieldset>
-          <div className="filterRules">
-            <strong><Icon name="shield" size={17} />이 조건은 자동으로 확인해요</strong>
-            <ul>
-              <li>가능 시간·시간 충돌·학점 범위</li>
-              <li>e-러닝 C·D 합계 1강좌 · 유학생 e-러닝 1개</li>
-              <li>학년·학과·국적·P/F 수강 제한</li>
-            </ul>
-          </div>
-          <button
-            type="button"
-            className="btn primary full xl pushDown filterRecommend"
-            disabled={
-              busy ||
-              !filters.available.length ||
-              !filters.kinds.length ||
-              filters.min < 1 ||
-              filters.max > 20 ||
-              filters.min > filters.max
-            }
-            onClick={onRecommend}
-          >
-            <Icon name="compass" size={19} />
-            {busy ? "추천안을 찾고 있어요…" : "이 조건으로 추천받기"}
-            <Icon name="arrow" size={18} />
-          </button>
-        </aside>
+        </div>
+      ),
+    },
+    {
+      title: "교양은 몇 학점 들을까요?",
+      hint: "최대 20학점까지 고를 수 있어요.",
+      ok: creditsOk,
+      body: (
+        <div className="creditRange">
+          <label className="creditField" htmlFor="cmin">
+            <span>최소 학점</span>
+            <span className="creditInput">
+          <input
+            id="cmin"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={20}
+            value={filters.min || ""}
+            onChange={(e) => {
+              const raw = e.target.value;
+              if (raw === "") return setFilters({ ...filters, min: 0 });
+              const n = Math.min(20, Math.max(0, Math.trunc(Number(raw))));
+              setFilters({ ...filters, min: Number.isNaN(n) ? 0 : n });
+            }}
+            onBlur={() => {
+              const min = Math.min(20, Math.max(1, filters.min || 1));
+              const max = Math.min(20, Math.max(min, filters.max || min));
+              setFilters({ ...filters, min, max });
+            }}
+            aria-label="최소 학점 (1~20)"
+          />
+              <span aria-hidden="true">학점</span>
+            </span>
+          </label>
+          <span aria-hidden="true">~</span>
+          <label className="creditField" htmlFor="cmax">
+            <span>최대 학점</span>
+            <span className="creditInput">
+          <input
+            id="cmax"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={20}
+            value={filters.max || ""}
+            onChange={(e) => {
+              const raw = e.target.value;
+              if (raw === "") return setFilters({ ...filters, max: 0 });
+              const n = Math.min(20, Math.max(0, Math.trunc(Number(raw))));
+              setFilters({ ...filters, max: Number.isNaN(n) ? 0 : n });
+            }}
+            onBlur={() => {
+              const max = Math.min(20, Math.max(1, filters.max || 1));
+              const min = Math.min(max, Math.max(1, filters.min || 1));
+              setFilters({ ...filters, min, max });
+            }}
+            aria-label="최대 학점 (1~20)"
+          />
+              <span aria-hidden="true">학점</span>
+            </span>
+          </label>
+        </div>
+      ),
+    },
+    {
+      title: "어떤 수업이 좋아요?",
+      hint: "여러 개 골라도 돼요.",
+      ok: filters.kinds.length > 0,
+      body: (
+        <Options
+          name="kinds"
+          multiple
+          options={KINDS.map((k) => [k, k, KIND_HINTS[k]])}
+          selected={filters.kinds}
+          onPick={(k) =>
+            setFilters({
+              ...filters,
+              kinds: filters.kinds.includes(k) ? filters.kinds.filter((x) => x !== k) : [...filters.kinds, k],
+            })
+          }
+        />
+      ),
+    },
+    {
+      title: "과제는 얼마나 괜찮아요?",
+      hint: "추천할 때 먼저 고려할게요.",
+      ok: true,
+      body: (
+        <Options
+          name="assignment"
+          options={[[0, "적을수록 좋아요"], [1, "보통이면 괜찮아요"], [3, "상관없어요"]]}
+          selected={[filters.assignment]}
+          onPick={(assignment) => setFilters({ ...filters, assignment })}
+        />
+      ),
+    },
+    {
+      title: "팀플은 어때요?",
+      hint: "추천할 때 먼저 고려할게요.",
+      ok: true,
+      body: (
+        <Options
+          name="team"
+          options={[[0, "없는 수업이 좋아요"], [3, "상관없어요"]]}
+          selected={[filters.team]}
+          onPick={(team) => setFilters({ ...filters, team })}
+        />
+      ),
+    },
+    {
+      title: "언제 듣는 게 더 좋아요?",
+      hint: "학년·학과 제한이나 시간이 겹치는 과목은 자동으로 빼 드려요.",
+      ok: true,
+      body: (
+        <Options
+          name="time"
+          options={[["am", "오전"], ["pm", "오후"], ["any", "상관없어요"]]}
+          selected={[filters.time]}
+          onPick={(time) => setFilters({ ...filters, time })}
+        />
+      ),
+    },
+  ];
+  const current = steps[step];
+  const last = step === steps.length - 1;
+  const ready = !busy && steps.every((s) => s.ok);
+  return (
+    <>
+      <div className="card titleCard">
+        <h1>교양탐색</h1>
+        <div className="segment" role="group" aria-label="찾는 방법">
+          {([["recommend", "추천받기"], ["search", "직접 검색"]] as const).map(([key, label]) => (
+            <button type="button" key={key} aria-pressed={mode === key} onClick={() => setMode(key)}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
+      {mode === "search" ? (
+        <CourseSearch {...search} />
+      ) : (
+        <section className="card stepCard" aria-labelledby="step-title">
+          <div className="progress" role="img" aria-label={`${steps.length}단계 중 ${step + 1}단계`}>
+            <i style={{ width: `${((step + 1) / steps.length) * 100}%` }} />
+          </div>
+          <div>
+            <h2 id="step-title" ref={heading} tabIndex={-1}>
+              {current.title}
+            </h2>
+            <p className="muted">{current.hint}</p>
+          </div>
+          {current.body}
+          <div className="stepActions">
+            {step > 0 && (
+              <button type="button" className="btn outline xl" onClick={() => go(step - 1)}>
+                이전
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn primary xl grow"
+              disabled={last ? !ready : !current.ok}
+              onClick={() => (last ? onRecommend() : go(step + 1))}
+            >
+              {!last ? "다음" : busy ? "추천안을 찾고 있어요…" : "추천받기"}
+            </button>
+          </div>
+          {!last && (
+            <button type="button" className="linkButton center" disabled={!ready} onClick={onRecommend}>
+              {busy ? "추천안을 찾고 있어요…" : "지금 조건으로 바로 추천받기"}
+            </button>
+          )}
+        </section>
+      )}
+      <p className="muted small center">
+        이미 들은 교양이 있나요?{" "}
+        <Link className="textLink" href="/reviews">
+          강의평 쓰고 젤리 받기
+        </Link>
+      </p>
     </>
+  );
+}
+
+// Large tappable answers for one question; native radios/checkboxes keep keyboard and screen reader support.
+function Options<T extends string | number>({
+  name,
+  options,
+  selected,
+  onPick,
+  multiple = false,
+}: {
+  name: string;
+  options: [T, string, string?][];
+  selected: T[];
+  onPick: (value: T) => void;
+  multiple?: boolean;
+}) {
+  return (
+    <div className="optionList" role="group" aria-labelledby="step-title">
+      {options.map(([value, label, hint]) => {
+        const on = selected.includes(value);
+        return (
+          <label className={`option ${on ? "on" : ""}`} key={value}>
+            <input
+              className="srOnly"
+              type={multiple ? "checkbox" : "radio"}
+              name={name}
+              checked={on}
+              onChange={() => onPick(value)}
+            />
+            <span>
+              <strong>{label}</strong>
+              {hint && <small>{hint}</small>}
+            </span>
+            {on && <Icon name="check" size={22} />}
+          </label>
+        );
+      })}
+    </div>
   );
 }
 
@@ -326,7 +371,7 @@ function FavButton({
       aria-label={`${course.name} 즐겨찾기 ${on ? "해제" : "추가"}`}
       onClick={onToggle}
     >
-      <Paw size={34} />
+      <Paw size={28} />
     </button>
   );
 }
@@ -372,7 +417,7 @@ export function CourseSearch({
       <div className="cardHead">
         <h2 id="course-search">과목 검색</h2>
         <span className="muted small">
-          {active ? `${matches.length}개 과목` : "조건을 고르거나 검색어를 입력하면 전체 과목에서 찾아요"}
+          {active ? `${matches.length}개 과목` : "이번 학기 전체 과목에서 찾아요"}
         </span>
       </div>
       <label className="srOnly" htmlFor="q">
@@ -397,39 +442,35 @@ export function CourseSearch({
             <button
               type="button"
               key={k}
-              className="choice searchFilterChip"
+              className="choice"
               aria-pressed={kinds.includes(k)}
               onClick={() => toggleKind(k)}
             >
-              <Icon name={kinds.includes(k) ? "check" : KIND_ICONS[k]} size={17} />
               {k}
             </button>
           ))}
         </div>
-        <span className="searchFilterDivider" aria-hidden="true" />
         <div className="searchFilterGroup" role="group" aria-label="수업 선호">
           <button
             type="button"
-            className="choice searchFilterChip"
+            className="choice"
             aria-pressed={lowWork}
             onClick={() => {
               setLowWork(!lowWork);
               setShown(PAGE);
             }}
           >
-            <Icon name={lowWork ? "check" : "clipboard"} size={17} />
             과제 적게
           </button>
           <button
             type="button"
-            className="choice searchFilterChip"
+            className="choice"
             aria-pressed={noTeam}
             onClick={() => {
               setNoTeam(!noTeam);
               setShown(PAGE);
             }}
           >
-            <Icon name={noTeam ? "check" : "user"} size={17} />
             팀플 없는 수업
           </button>
         </div>
@@ -521,6 +562,12 @@ export function ExploreResults({
       </div>
     );
   const plan = plans[tab];
+  // Reasons every course shares are shown once above the list instead of repeating on each row.
+  const reasons = (id: string) => (plan?.reasons[id] ?? "").split(" · ").filter(Boolean);
+  const common =
+    plan && plan.ids.length > 1
+      ? reasons(plan.ids[0]).filter((r) => plan.ids.every((id) => reasons(id).includes(r)))
+      : [];
   const chips = [
     `가능 시간 ${filters.available.length}칸`,
     `${filters.min}~${filters.max}학점`,
@@ -531,38 +578,21 @@ export function ExploreResults({
   ].filter(Boolean);
   return (
     <>
-      <div className="card titleCard column">
-        <div className="rowBetween">
-          <div>
-            <span className="stepLabel">STEP 2 / 2 · 추천안</span>
-            <h1>교양 추천안</h1>
-          </div>
-          <Link className="btn outline" href="/explore">
-            ← 조건 다시 고르기
-          </Link>
+      <div className="card titleCard">
+        <div>
+          <h1>이런 교양은 어때요?</h1>
+          <p>{chips.join(" · ")}</p>
         </div>
-        <div className="chips">
-          {chips.map((c) => (
-            <span className="chip" key={c}>
-              {c}
-            </span>
-          ))}
-        </div>
+        <Link className="btn outline small" href="/explore">
+          조건 다시 고르기
+        </Link>
       </div>
-
-      <CourseSearch
-        courses={courses}
-        favorites={account.favorites}
-        favorite={favorite}
-        search={search}
-        setSearch={setSearch}
-      />
 
       <div className="card stack">
         <div className="cardHead">
           <h2>추천안</h2>
           {plan && (
-            <span className="muted">합계 {plan.credits}학점 · 시간 충돌 없음</span>
+            <span className="muted small">합계 {plan.credits}학점 · 시간 겹침 없음</span>
           )}
         </div>
         {account.paid && plans.length > 1 ? (
@@ -597,42 +627,28 @@ export function ExploreResults({
                 </>
               )}
             </div>
-            {!account.paid && (
-              <div className="unlockBanner">
-                <span>테스트 충전 이력이 있으면 추천안 최대 3개가 열려요.</span>
-                <Link href="/jelly" className="btn outline small">
-                  젤리 알아보기
-                </Link>
-              </div>
-            )}
           </>
         )}
         {plan && (
-          <p className="softNotice">
-            {plan.classified
-              ? "선호 조건과 모의지원 표본을 참고한 추천안이에요."
-              : "아직 모의지원 표본이 적어 안정·도전 분류를 보류했어요."}
+          <p className="muted">
+            {common.length > 0 && `공통점: ${common.join(" · ")}. `}
+            {!plan.classified && "아직 모의지원 표본이 적어 안정·도전 분류를 보류했어요."}
           </p>
         )}
         {plan ? (
           <ul className="plainList">
             {plan.ids.map((id) => {
               const c = byId(id)!;
+              const own = reasons(id).filter((r) => !common.includes(r));
               const warn = ["e-러닝 C", "e-러닝 D"].includes(c.kind);
               return (
                 <li className="courseItem" key={id}>
                   <div className="courseBody">
-                    <div className="courseTitle">
-                      <strong>{c.name}</strong>
-                      <span className="tag">{c.kind}</span>
-                      <span className="tag">{c.area}</span>
-                    </div>
-                    <span className="muted">
-                      {c.credits}학점 · {formatMeetings(c)} · {c.professor}
+                    <strong>{c.name}</strong>
+                    <span className="muted small">
+                      {formatMeetings(c)} · {c.professor} · {c.credits}학점 · {c.kind} · {c.area}
                     </span>
-                    {plan.reasons[id] && (
-                      <span className="reason">추천 이유 · {plan.reasons[id]}</span>
-                    )}
+                    {own.length > 0 && <span className="accentText small">{own.join(" · ")}</span>}
                     {warn && (
                       <span className="warnText">
                         학점교류 e-러닝(타입 C·D)은 학기당 1강좌만 들을 수 있고, 매
@@ -658,15 +674,22 @@ export function ExploreResults({
           </Empty>
         )}
         <div className="bottomBar">
-          <span>
-            모의 경쟁률은 교양탐색에서 보여주지 않아요. <Paw size={16} /> 즐겨찾기한
-            과목은 내 리포트에서 1·2·3지망 후보가 됩니다.
+          <span className="muted small">
+            <Paw size={16} /> 발자국을 누른 과목을 내 리포트에서 지망으로 정할 수 있어요.
           </span>
           <Link href="/my-report" className="btn primary">
             즐겨찾기 {account.favorites.length}개 · 내 리포트로
           </Link>
         </div>
       </div>
+
+      <CourseSearch
+        courses={courses}
+        favorites={account.favorites}
+        favorite={favorite}
+        search={search}
+        setSearch={setSearch}
+      />
       {locked && (
         <Modal title={`${locked}은 잠겨 있어요`} eyebrow="추천안 잠금 해제" onClose={() => setLocked(null)}>
           <p>

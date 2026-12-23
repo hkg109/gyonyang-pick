@@ -16,6 +16,7 @@ test("demo flow: save, earn, open, re-open", async ({ page }) => {
   await expect(page).not.toHaveURL(/login/);
 
   await page.goto("/explore");
+  await page.getByRole("button", { name: "직접 검색" }).click();
   await favorite(page, A);
   await favorite(page, B);
 
