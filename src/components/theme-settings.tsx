@@ -47,7 +47,7 @@ export default function ThemeSettings({ notify }: { notify: (text: string, error
   return (
     <section className="card themeSettings stack" aria-labelledby="theme-title">
       <div className="themeTitle">
-        <span className="filterHeadingIcon"><Icon name="palette" size={24} /></span>
+        <span><Icon name="palette" size={24} /></span>
         <div><h2 id="theme-title">사이트 디자인</h2><p className="muted small">대표 색상 하나로 버튼, 메뉴와 그라데이션을 함께 바꿔요.</p></div>
       </div>
       {error && <div className="infoBox" role="alert">{error} <button type="button" className="btn outline small" onClick={() => void load()}>다시 불러오기</button></div>}

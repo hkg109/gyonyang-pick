@@ -180,7 +180,7 @@ export default function ReviewForm({
         </p>
       </section>
 
-      <section className="card stack reviewFields">
+      <section className="card stack">
         <h2>2. 수업 평가</h2>
         <fieldset>
           <legend>만족도</legend>

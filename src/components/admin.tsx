@@ -1084,7 +1084,7 @@ function ReviewAdmin({
                   <button
                     key={a}
                     type="button"
-                    className={`choice ${attendance.includes(a) ? "on solid" : ""}`}
+                    className={`choice ${attendance.includes(a) ? "on" : ""}`}
                     onClick={() => toggleAttendance(a)}
                   >
                     {a}

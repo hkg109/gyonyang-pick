@@ -131,7 +131,7 @@ export function Modal({
 export function Empty({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="empty">
-      <Paw size={32} color="#BAD6EB" />
+      <Paw size={32} color="var(--line-strong)" />
       <strong>{title}</strong>
       <p>{children}</p>
     </div>

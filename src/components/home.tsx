@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import type { Course, Snapshot } from "@/lib/types";
-import { Icon, Paw } from "./shared";
 
 // Same breakpoint as the home scroll-snap rule in globals.css.
 const PAGED = "(min-width: 641px) and (min-height: 600px)";
@@ -68,22 +67,6 @@ function useSectionPaging() {
   }, []);
 }
 
-const Next = ({ href }: { href: string }) => (
-  <a href={href} className="nextHint" aria-label="다음 섹션으로">
-    <span>다음</span>
-    <svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true">
-      <path
-        d="M2 2l6 6 6-6"
-        stroke="currentColor"
-        strokeWidth="2"
-        fill="none"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
-  </a>
-);
-
 const DAY = "월화수";
 const H = 24; // px per hour in the preview
 const BUSY = [
@@ -129,7 +112,7 @@ function TimetablePreview({ pick }: { pick?: Course }) {
                   <div className="ttPick" style={pos(slot)}>
                     <strong>{slot.name}</strong>
                     <span>
-                      {slot.start}:00 - {slot.end}:00
+                      {slot.start}–{slot.end}시
                     </span>
                   </div>
                 )}
@@ -168,6 +151,38 @@ function Mascot() {
   );
 }
 
+// One full-width band per message; white and grey alternate so each section is clearly separate.
+function Band({ eyebrow, title, text, href, cta, children }: {
+  eyebrow: string;
+  title: ReactNode;
+  text: string;
+  href: string;
+  cta: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="homeBand" id={href.slice(1)}>
+      <div className="bandInner">
+        <div className="bandCopy">
+          <span className="eyebrow">{eyebrow}</span>
+          <h2>{title}</h2>
+          <p>{text}</p>
+          <Link className="btn soft lg" href={href}>
+            {cta}
+          </Link>
+        </div>
+        <div className="bandVisual">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+const EXAMPLE_COURSES = [
+  ["20대의논어읽기", "화 15:00–17:00 · 3학점", "팀플 없음"],
+  ["영.미문화와영화", "목 16:00–19:00 · 3학점", "과제 적음"],
+  ["우리말어원의세계", "수 9:00–12:00 · 3학점", "오전 수업"],
+];
+
 export default function HomePage({
   account,
   byId,
@@ -178,137 +193,87 @@ export default function HomePage({
   useSectionPaging();
   return (
     <main id="content">
-      <section className="hero" aria-label="교냥픽 소개">
-        <div className="heroGrid">
-          <div className="heroCopy">
-            <span className="heroBadge">교냥픽 · 한양대학교 수강 신청 도우미</span>
+      <section className="homeBand hero" aria-label="교냥픽 소개">
+        <div className="bandInner">
+          <div className="bandCopy">
             <h1>
               이번 학기,
-              <br />
-              <span className="heroQuestion">빈 시간에 뭐 듣지?</span>
+              <br />빈 시간에 뭐 듣지?
             </h1>
-            <p>내 시간표의 빈칸에 맞는 교양을 찾고, 1·2·3지망과 모의 경쟁률까지 한 번에 확인하세요.</p>
-            <div className="heroButtons">
-              <Link className="btn heroPrimary" href="/explore">
-                <Icon name="search" />내 시간표에 맞는 교양 찾기
-              </Link>
-              <Link className="btn heroGhost" href="/my-report">
-                내 리포트 보기
-              </Link>
-            </div>
+            <p>비는 시간만 알려 주면 나에게 맞는 교양을 찾아드려요.</p>
+            <Link className="btn primary xl" href="/explore">
+              교양 찾기
+            </Link>
           </div>
           <TimetablePreview pick={byId(account.ranks[0])} />
         </div>
-        <Next href="#banners" />
+        <a href="#explore" className="nextHint" aria-label="다음 섹션으로">
+          <svg width="22" height="14" viewBox="0 0 16 10" aria-hidden="true">
+            <path d="M2 2l6 6 6-6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        </a>
       </section>
 
-      <section id="banners" className="homeBand" aria-label="바로가기 배너">
-        <div className="bandInner">
-          <div className="bannerGrid">
-            <Link href="/jelly" className="banner">
-              <Paw size={44} />
-              <strong>무료 젤리 얻기</strong>
-              <span>
-                들은 교양 강의평 2과목 = 젤리 1개. 모의수강신청 표본으로도 받을
-                수 있어요.
-              </span>
-              <em>젤리로 이동 →</em>
-            </Link>
-            <Link href="/explore" className="banner">
-              <svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true">
-                <circle
-                  cx="10.5"
-                  cy="10.5"
-                  r="6.5"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                />
-                <path
-                  d="M15.5 15.5L21 21"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <strong>인기 교양 검색하러 가기</strong>
-              <span>
-                가능 시간과 원하는 조건만 고르면 시간이 겹치지 않는 추천안을
-                만들어 드려요.
-              </span>
-              <em>교양탐색으로 이동 →</em>
-            </Link>
-            <Link href="/my-report" className="banner">
-              <svg width="44" height="44" viewBox="0 0 24 24" aria-hidden="true">
-                <rect
-                  x="4.5"
-                  y="3.5"
-                  width="15"
-                  height="18"
-                  rx="2"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                />
-                <path d="M9 3.5h6v3H9z" fill="currentColor" />
-                <path
-                  d="M8 11h2M8 14.5h2M8 18h2M12.5 11H16M12.5 14.5H16M12.5 18H16"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                />
-              </svg>
-              <strong>
-                내 리포트에서
-                <br />
-                1·2·3지망 정하기
-              </strong>
-              <span>즐겨찾기한 교양으로 지망을 등록하고 모의 경쟁률을 확인하세요.</span>
-              <em>내 리포트로 이동 →</em>
-            </Link>
+      <Band
+        eyebrow="교양탐색"
+        title={<>시간표 빈칸에<br />딱 맞는 교양만 골라요</>}
+        text="시간이 겹치거나 들을 수 없는 과목은 미리 빼 드려요."
+        href="/explore"
+        cta="추천받기"
+      >
+        <ul className="plainList sampleCard">
+          {EXAMPLE_COURSES.map(([name, meta, tag]) => (
+            <li className="listRow" key={name}>
+              <div>
+                <strong>{name}</strong>
+                <span className="muted small">{meta}</span>
+              </div>
+              <span className="tag">{tag}</span>
+            </li>
+          ))}
+          <li className="muted small">예시 화면이에요</li>
+        </ul>
+      </Band>
+      <Band
+        eyebrow="내 리포트"
+        title={<>신청하기 전에<br />얼마나 몰리는지 봐요</>}
+        text="1·2·3지망을 정하면 모의 경쟁률과 강의평, 성적 비율을 볼 수 있어요. 첫 지망 저장은 무료예요."
+        href="/my-report"
+        cta="내 지망 정하기"
+      >
+        <div className="sampleCard sampleRatio">
+          <span className="muted">1지망 기준 모의 경쟁률</span>
+          <strong>230%</strong>
+          <div className="progress">
+            <i style={{ width: "46%" }} />
           </div>
-          <Next href="#steps-section" />
+          <span className="muted small">예시 화면이에요 · 실제 경쟁률이 아니에요</span>
         </div>
-      </section>
-
-      <section id="steps-section" className="homeBand" aria-labelledby="steps">
-        <div className="bandInner">
-          <div className="card stepsCard">
-            <h2 id="steps">이렇게 이용해요</h2>
-            <ol className="stepList">
-              <li>
-                <b>STEP 1 · 교양탐색</b>
-                <span>조건을 넣고 추천받은 교양 중 마음에 드는 과목을 즐겨찾기</span>
-              </li>
-              <li aria-hidden="true" className="stepArrow">
-                →
-              </li>
-              <li>
-                <b>STEP 2 · 내 리포트</b>
-                <span>
-                  즐겨찾기한 교양으로 1·2·3지망 등록
-                  <br />
-                  (첫 저장 무료 · 변경 시 젤리 1개)
-                </span>
-              </li>
-              <li aria-hidden="true" className="stepArrow">
-                →
-              </li>
-              <li>
-                <b>STEP 3 · 리포트</b>
-                <span>
-                  모의 경쟁률·강의평·성적 비율·과제/팀플 확인
-                  <br />
-                  (처음 열 때만 젤리 1개)
-                </span>
-              </li>
-            </ol>
-            <a href="#content" className="btn outline pillBtn">
-              맨 위로 ↑
-            </a>
-          </div>
-        </div>
-      </section>
+      </Band>
+      <Band
+        eyebrow="젤리"
+        title={<>들었던 교양을 알려 주면<br />젤리를 드려요</>}
+        text="젤리 1개로 리포트 하나를 열 수 있어요. 한 번 연 리포트는 지망에 있는 동안 계속 볼 수 있어요."
+        href="/jelly"
+        cta="무료 젤리 받기"
+      >
+        <ul className="plainList sampleCard">
+          <li className="listRow">
+            <div>
+              <strong>강의평 2과목 쓰기</strong>
+              <span className="muted small">몇 번이든 받을 수 있어요</span>
+            </div>
+            <b className="accentText">+1개</b>
+          </li>
+          <li className="listRow">
+            <div>
+              <strong>이번 학기 지망 알려 주기</strong>
+              <span className="muted small">학기마다 한 번</span>
+            </div>
+            <b className="accentText">+1개</b>
+          </li>
+        </ul>
+      </Band>
     </main>
   );
 }
